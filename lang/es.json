@@ -42,7 +42,24 @@
       "ProfesionLabel": "Profesión",
       "ProfesionVacia": "Arrastra una profesión aquí",
       "EntornoLabel": "Entorno",
-      "OrigenEtnicoLabel": "Origen Étnico"
+      "OrigenEtnicoLabel": "Origen Étnico",
+      "SostenTitulo": "Sostén — {nombre}",
+      "SostenApoya": "<strong>{nombre}</strong> puede apoyar <em>{habilidad}</em>.",
+      "SostenRegla": "1 PM = +1 al resultado · máx. {maximo} · declara antes de tirar",
+      "SostenPM": "PM a usar (0–{maximo})",
+      "SostenMod": "Sostén: {nombre}",
+      "VirtudSinGasto": "Sin gasto",
+      "VirtudTitulo": "{arma} — Virtud",
+      "VirtudDisponibles": "PM disponibles de la virtud: <strong>{pm}</strong>",
+      "VirtudInvertir": "PM a invertir:",
+      "VirtudNinguna": "Sin virtud",
+      "ElAliado": "El aliado",
+      "BonoMagicoCombate": "Bono mágico (combate)",
+      "HabilidadMagica": "{habilidad} (mágico)",
+      "Virtud": "Virtud",
+      "FuegoAmigoResta": "− {proteccion} (protección) → <strong>{neto} de daño aplicado</strong>",
+      "FuegoAmigoDanho": "Daño: {formula} = <strong>{total} PD</strong>",
+      "FuegoAmigoAlcanzado": "<strong>{nombre}</strong> es alcanzado."
     },
     "Item": {
       "Types": {
@@ -50,9 +67,18 @@
         "armadura": "Armadura",
         "hechizo": "Hechizo",
         "ventaja": "Ventaja/Desventaja",
+        "rasgo": "Rasgo",
+        "pacto": "Pacto",
+        "bendicion": "Bendición",
+        "especie": "Especie",
         "entorno": "Entorno",
         "origen": "Origen Étnico",
         "profesion": "Profesión",
+        "idioma": "Idioma",
+        "objeto": "Objeto",
+        "objetoMagico": "Objeto mágico",
+        "consumible": "Consumible",
+        "habilidad": "Habilidad",
         "deidad": "Deidad",
         "artefacto": "Artefacto",
         "caracteristicaBestiario": "Característica de Bestiario",
@@ -114,7 +140,25 @@
       "hechiceria": "Hechicería",
       "percepcion": "Percepción",
       "tecnica": "Técnica",
-      "vigor": "Vigor"
+      "vigor": "Vigor",
+      "Formula": {
+        "agilidad": "CUE − TAM",
+        "comunicacion": "ESP + ATR",
+        "cultura": "MEN",
+        "hechiceria": "(MEN+ESP)/3",
+        "percepcion": "(MEN+ESP)/2",
+        "tecnica": "(MEN+CUE)/2",
+        "vigor": "CUE"
+      },
+      "Abrev": {
+        "agilidad": "AGI",
+        "comunicacion": "COM",
+        "cultura": "CUL",
+        "hechiceria": "HEC",
+        "percepcion": "PER",
+        "tecnica": "TEC",
+        "vigor": "VIG"
+      }
     },
     "Habilidades": {
       "academia": "Academia",
@@ -189,6 +233,10 @@
       "ceguera": "Ceguera",
       "pierna": "Pierna",
       "brazo": "Brazo",
+      "piernaInutilizada": "Pierna inutilizada",
+      "brazoInutilizado": "Brazo inutilizado",
+      "agonia": "Agonía",
+      "armaClavada": "Arma clavada",
       "heridasLeves": "Heridas Leves",
       "heridasGraves": "Heridas Graves",
       "heridasLevesAbrev": "Her. Leves",
@@ -198,9 +246,23 @@
       "UmbralGrave": "Umbral de Herida Grave",
       "OpcionRasguno": "Rasguño",
       "OpcionLeve": "Leve",
-      "OpcionGrave": "Grave"
+      "OpcionGrave": "Grave",
+      "DesangrePierde": "<strong>{nombre}</strong> pierde 1 PV por <em>Desangre</em> (total: {pv} PV).",
+      "AgoniaTexto": "{nombre} está en agonía. Pierde 1 PD por minuto hasta ser estabilizado (Primeros Auxilios Dif 20). Morirá cuando los PD acumulados igualen sus PV máximos ({pv}).",
+      "IncapacitadoTexto": "<strong>{nombre}</strong> queda <em>Incapacitado</em> (0 PV)."
     },
     "Combate": {
+      "Tracker": {
+        "Declaracion": "Declaración de intenciones",
+        "Resolucion": "Resolución",
+        "PasarResolucion": "Pasar a resolución",
+        "VolverDeclaracion": "Volver a declaración",
+        "EsperaResolucion": "Ya han declarado todos: el narrador pasará a la resolución.",
+        "Fase": "Fase",
+        "FaseN": "F{n}",
+        "SinFase": "—",
+        "FaseAyuda": "<strong>Fase 1:</strong> cubrirse con el escudo, disparar arco o ballesta cargados, activar un poder o bendición, hechizo acelerado.<br><strong>Fase 2:</strong> melé con alguien cercano, coger algo del suelo, levantarse, quitarse o ponerse el casco, arma arrojadiza, honda cargada.<br><strong>Fase 3:</strong> subir o bajar del caballo, cargar y disparar un arco, poner piedra en la honda, melé a 5-15 m, melé teniendo que desenfundar.<br><strong>Fase 4:</strong> sacar algo de la mochila, correr 15-30 m, quitarse una pieza de armadura, lanzar un hechizo, presa."
+      },
       "md1m": "MD 1 mano",
       "md2m": "MD 2 manos",
       "estorbo": "Estorbo",
@@ -209,7 +271,17 @@
       "FuegoAmigo": "Fuego Amigo",
       "HeridaMortal": "Herida Mortal",
       "DesgasteArmadura": "Desgaste de Armadura",
-      "AplicarDanho": "Aplicar {danho} PD a {nombre}"
+      "AplicarDanho": "Aplicar {danho} PD a {nombre}",
+      "HeridaMortalTexto": "{nombre} ha sufrido una herida mortal ({pd} PD vs {pv} PV máx). Muere en el acto.",
+      "DesgasteArmaduraTexto": "<strong>{nombre}</strong> ha recibido una Herida Grave. Reduce en 1 la Protección de una de sus armaduras.",
+      "Defensor": "Defensor",
+      "Rival": "Rival",
+      "PJ": "PJ",
+      "FormulaMD": "{md} (MD) + {exitos} Éxitos",
+      "GolpeCorporal": "Golpe corporal",
+      "ArmaDe": "Arma de {nombre}",
+      "AbrevLongitud": "(long.)",
+      "TiradaMele": "Tirada de melé"
     },
     "Magia": {
       "pmMax": "PM Máximos",
@@ -223,11 +295,40 @@
       "LuchaEspiritu": "Lucha de Espíritu — {hechizo} vs {target}",
       "HechizSurteEfecto": "Hechizo surte efecto",
       "ObjetivoResiste": "Objetivo resiste",
+      "EfectoParcial": "Surte efecto en {n} de {total} blancos",
+      "Afectado": "afectado",
+      "Resistido": "resiste",
       "EspirituConsagradoMaximo": "No puedes consagrar más espíritu: límite {max} ESP.",
+      "PermanenteInmediato": "{hechizo} es de efecto inmediato: no puede hacerse permanente.",
+      "PermanenteNoPermitido": "{hechizo} no puede hacerse permanente.",
+      "PermanenteConsagrado": "{hechizo} es ahora permanente: {n} de Espíritu consagrado.",
+      "PermanenteSinEfecto": "{hechizo} no ha surtido efecto en todos sus blancos: no se consagra Espíritu.",
+      "Critico": {
+        "Titulo": "¡Éxito crítico! — Elige beneficios",
+        "Texto": "Has obtenido <strong>{exitos} puntos de éxito</strong>: elige hasta {n} beneficios distintos.",
+        "Confirmar": "Confirmar",
+        "Demasiados": "Solo puedes elegir {n} beneficios.",
+        "Uno": "1 crítico: se elige al aplicar el resultado",
+        "Varios": "{n} críticos: se eligen al aplicar el resultado",
+        "Resumen": "Beneficios del crítico — {hechizo}",
+        "ahorrar": "Ahorrarse 1 PM",
+        "espiritu": "+2 a la Lucha de Espíritu",
+        "blanco": "Añadir un blanco extra",
+        "potencia": "Aumentar la potencia en 1 PM (si el hechizo lo prevé)",
+        "alargar": "Alargar la duración a {duracion}",
+        "Alargada": "Duración alargada: {duracion}",
+        "otro": "Otro efecto (acordado con el narrador)"
+      },
+      "ConsagrarTitulo": "Consagrar Espíritu — {hechizo}",
+      "ConsagrarPuntos": "Puntos de Espíritu a consagrar ({min}–{max})",
+      "Consagrar": "Consagrar",
       "RecuperarTitulo": "Recuperar Puntos de Magia",
       "RecuperacionTitulo": "Recuperación de PM",
       "HorasSueno": "Horas de sueño",
-      "TiradaSuenos": "Intentar tirada de Sueños (Dif 15)"
+      "TiradaSuenos": "Intentar tirada de Sueños (Dif 15)",
+      "AbrevEsp": "(Esp)",
+      "AbrevCrit": "(crít.)",
+      "Descansa": "{nombre} descansa <strong>{horas}h</strong>. Puede recuperar <strong>+{pm} PM</strong>.<br>PM actuales: <strong>{actual} / {max}</strong>"
     },
     "Rezo": {
       "ReduccionTitulo": "Reducción de Lealtad",
@@ -236,7 +337,10 @@
       "ConversionTexto": "Puedes convertir hasta {exitos} puntos de Lealtad en PM.",
       "Cantidad": "Cantidad",
       "LealtadInsuficiente": "Lealtad {tipo} insuficiente ({disponible} disponible).",
-      "ExcedeLimite": "No puedes convertir más de {max} puntos (límite de éxitos obtenidos)."
+      "ExcedeLimite": "No puedes convertir más de {max} puntos (límite de éxitos obtenidos).",
+      "SoloCaben": "Con {n} PM llegas a tu máximo: solo se gastan {n} punto(s) de Lealtad.",
+      "PMCompletos": "Ya tienes todos tus PM: no se gasta Lealtad.",
+      "SinLealtad": "No tienes Lealtad en esa religión."
     },
     "Hechiceria": {
       "Verbos": "Verbos",
@@ -302,7 +406,12 @@
       "ParcialComplicacion": "Éxito Parcial con Complicación",
       "Fallo": "Fallo",
       "Complicacion": "¡Complicación!",
-      "Boton": "Tirar"
+      "Boton": "Tirar",
+      "IdiomaNombre": "Idioma: {nombre}",
+      "Iniciador": "Iniciador",
+      "Oponente": "Oponente",
+      "Saca": "<strong>{nombre}</strong> saca:",
+      "ErrorDado": "Error al elegir dado: {error}"
     },
     "Cancelar": "Cancelar",
     "Creacion": {
@@ -399,6 +508,8 @@
       "ObjetosDemoniacos": "Objetos Demoníacos"
     },
     "Botones": {
+      "PasionAplicada": "Pasión aplicada",
+      "Resuelto": "Resuelto",
       "FinSesion": "Fin de Sesión",
       "FinAventura": "Fin de Aventura",
       "Lanzar": "Lanzar",
@@ -418,12 +529,14 @@
       "AplicarDanho": "Aplicar Daño",
       "DanhoAplicado": "Daño aplicado",
       "AplicarResultado": "Aplicar Resultado",
+      "AplicarYConsagrar": "Aplicar Resultado y consagrar {n} ESP",
       "ResultadoAplicado": "Resultado aplicado",
       "UsarDosFortuna": "Usar 2 Fortuna",
       "ExitoAutomatico": "Éxito Automático",
       "Guardar": "Guardar",
       "SiAnadir": "Sí, añadir",
       "Anadir": "Añadir",
+      "Aceptar": "Aceptar",
       "Confirmar": "Confirmar",
       "Convertir": "Convertir",
       "Transferir": "Transferir",
@@ -448,7 +561,7 @@
       "AnadirHerida": "Añadir herida",
       "AnadirPacto": "Añadir pacto",
       "AnadirObjeto": "Añadir objeto",
-      "AnadirHechizo": "Añadir hechizo",
+      "AnadirObjetoMagico": "Añadir objeto mágico",
       "Editar": "Editar",
       "Eliminar": "Eliminar",
       "GastarFortuna": "Gastar Fortuna",
@@ -515,7 +628,8 @@
       "AlcanceTipo": {
         "contacto": "Contacto (CC)",
         "arrojadiza": "Arrojadiza",
-        "proyectil": "Proyectil (PR)"
+        "proyectil": "Proyectil (PR)",
+        "explosion": "Explosión (sin ataque)"
       }
     },
     "Armadura": {
@@ -549,25 +663,63 @@
       "PMBase": "PM base",
       "PMGastar": "PM a gastar ({min}–{max})",
       "Blancos": "Blancos",
+      "BlancoExtraVariable": "cada extra, los mismos PM",
       "BlancosExtra": "+{pm} PM/extra",
-      "DuracionEstandar": "Estándar (ESP en turnos)",
-      "DuracionMinutos": "Minutos (+1 PM)",
-      "DuracionHoras": "Horas (+2 PM)",
+      "DuracionEstandar": "{n} turnos",
+      "DuracionMinutos": "{n} minutos (+1 PM)",
+      "DuracionHoras": "{n} horas (+2 PM)",
+      "DuracionCarta": {
+        "standard": "{n} turnos ({s} s)",
+        "minutos": "{n} minutos",
+        "horas": "{n} horas"
+      },
+      "DuracionInmediato": "inmediato",
+      "DuracionPermanente": "permanente si surte efecto",
       "ModificadoresLanzamiento": "Modificadores al lanzamiento",
       "Ceremonia": "Ceremonia (+2)",
       "Grimorio": "Grimorio / texto (+2)",
       "Acelerar": "Acelerar — Fase 1 (−2)",
       "LimitacionFisica": "Limitación física",
+      "Permanente": "Permanente",
+      "PermanenteAyuda": "consagra tantos ESP como PM elegidos",
       "SinPenalizacion": "Sin penalización",
-      "UnaManoOcupada": "Una mano ocupada (−1)",
-      "SinHablar": "Sin hablar o sin manos libres (−2)",
-      "NivelLanzamiento": "Nv."
+      "Limitacion": {
+        "mano": "Una mano ocupada",
+        "manos": "Sin gesticular",
+        "habla": "Sin hablar",
+        "hablaMano": "Sin hablar y una mano ocupada",
+        "hablaManos": "Sin hablar ni gesticular"
+      },
+      "NivelLanzamiento": "Nv.",
+      "ActivaArtefacto": "{nombre} activa el conjuro <em>{hechizo}</em> a través del artefacto <em>{artefacto}</em>.",
+      "LanzarTitulo": "Lanzar: {nombre}",
+      "ModCeremonia": "Ceremonia",
+      "ModGrimorio": "Grimorio",
+      "ModAcelerar": "Acelerar",
+      "ModAfinidad": "Afinidad con",
+      "ActivaPoder": "{nombre} activa su poder <em>{hechizo}</em> ({pm} PM)."
     },
     "Bendicion": {
       "CosteESP": "Coste (ESP)",
       "CostePM": "Coste PM",
       "Pasiva": "Pasiva",
-      "Activa": "Activa"
+      "Activa": "Activa",
+      "AfinidadMar": "Tirada de Manejar botes, Nadar o Navegar superada automáticamente. <strong>{exitos} puntos de éxito</strong>.",
+      "AuraSantidad": "Aura activa durante esta conversación. <strong>+2 a todas las habilidades de Comunicación</strong> para convencer a los presentes.",
+      "AuraSexualidad": "Aura de sexualidad activa durante esta escena. Quienes sean susceptibles de sentirse atraídos quedarán influenciados.",
+      "EsquivaMilagrosa": "Bono a Esquivar activo durante este turno: <strong>+{bono}</strong>.",
+      "GolpePoderoso": "¡Invoca el poder de su dios! Si el próximo golpe conecta, el daño se incrementa en <strong>+{bono}</strong>.",
+      "InfundirCalma": "Calma infundida. El objetivo queda libre de terror, furia o estado mental alterado.",
+      "Inspiracion": "Inspiración divina. Crea una maravillosa obra de arte, artefacto o pieza de artesanía. <strong>Todo el que la vea ansiará tenerla</strong>.",
+      "HordaExtra": "{nombre} — criaturas extra",
+      "Letalidad": "Letalidad activa. La próxima herida grave infligida <strong>mata al enemigo</strong>.",
+      "RespetoEspiritu": "Espíritu de la criatura (la dificultad es ese valor +10):",
+      "TirarImponerse": "Tirar Imponerse",
+      "ImponerseTirada": "Imponerse ({nombre})",
+      "Restablecimiento": "¡El cuerpo queda restablecido! Todas las heridas desaparecen y los PV vuelven a <strong>{pv}</strong>. (Uso único — elimina esta bendición si ya fue empleada.)",
+      "SentirAdversario": "Percibes el alineamiento espiritual del objetivo. Sabrás si está alineado con la Ley o el Caos, o cuál de las dos fuerzas predomina en él.",
+      "MultiversoTirada": "Multiverso (Pliegue entre planos)",
+      "VerdadIncuestionable": "La verdad ha sido pronunciada. Todos los presentes que la hayan oído la creerán a pies juntillas durante <strong>una hora</strong>."
     },
     "Especie": {
       "CostePP": "Coste (PP)",
@@ -589,7 +741,6 @@
     "Habilidad": {
       "ClaveInterna": "Clave interna",
       "Base": "Base",
-      "PuntosFijos": "Puntos Fijos",
       "Especializada": "Especializada (E)"
     },
     "Objeto": {
@@ -609,7 +760,9 @@
     "Profesion": {
       "Especializaciones": "Especializaciones",
       "VentajasOtorgadas": "Ventajas otorgadas",
-      "RasgosOtorgados": "Rasgos otorgados"
+      "RasgosOtorgados": "Rasgos otorgados",
+      "VerboOpcion": "Verbo: {nombre}",
+      "EsferaOpcion": "Esfera: {nombre}"
     },
     "VentajaDesventaja": {
       "ventaja": "Ventaja",
@@ -635,7 +788,11 @@
         "PragmaticoDesc": "Gastar 3 PL → 1 PE extra en habilidad marcada",
         "RebeldeDesc": "Reducir 20 PL ↔ 1 Destino",
         "IndiferenteDesc": "Transferir hasta 3 PL entre religiones"
-      }
+      },
+      "Hito50Titulo": "Hito de Lealtad — {religiones}",
+      "Hito50Texto": "{nombre} alcanza 50 PL y gana <strong>+1 Espíritu</strong> permanente.",
+      "Hito100Titulo": "Apoteosis — {religiones}",
+      "Hito100Texto": "{nombre} alcanza 100 PL y gana <strong>+1 Destino</strong> permanente. La deidad se manifiesta."
     },
     "Destino": {
       "SinAsignar": "Sin Asignar",
@@ -655,7 +812,9 @@
       "GastarTitulo": "¿Gastar Fortuna?",
       "DanhoReducido": "{nombre}: 2 Fortuna gastados. Daño reducido a {danho} PD.",
       "SiGastar": "Sí — gastar 2 Fortuna",
-      "NoGastar": "No"
+      "NoGastar": "No",
+      "GastarPregunta": "<strong>{nombre}</strong> recibe <strong>{pd} PD</strong>. ¿Gastar 2 Fortuna para reducir el daño a la mitad?",
+      "TiradaTitulo": "Tirada por Fortuna"
     },
     "Lucky": {
       "Label": "Buena suerte",
@@ -666,7 +825,25 @@
       "Negativos": "Negativos",
       "CostePP": "Coste PP"
     },
+    "Elecciones": {
+      "NivelesProfesion": "Niveles de tu profesión",
+      "AyudaCreador": "Elige a qué Verbos y Esferas van los niveles que te da",
+      "SinRepetir": "No se puede repetir.",
+      "AyudaMagia": "Elige a qué van los niveles de la profesión. No se puede repetir.",
+      "AyudaArmas": "Elige a qué habilidades van los niveles de la profesión. No se puede repetir.",
+      "Elige": "— Elige —",
+      "Faltan": "Faltan {faltan} por elegir.",
+      "FaltaUna": "Falta 1 por elegir.",
+      "Completo": "Todo elegido.",
+      "verboPrimario": "Verbo primario",
+      "verboSecundario": "Verbo secundario",
+      "verboTerciario": "Verbo terciario",
+      "esferaPrimaria": "Esfera primaria",
+      "esferaSecundaria": "Esfera secundaria",
+      "esferaTerciaria": "Esfera terciaria"
+    },
     "Dialogo": {
+      "Nuevo": "Nuevo",
       "ImportarItem": "¿Cómo quieres añadir «{nombre}» a la ficha?",
       "TuArma": "Tu arma",
       "Bonificador": "Modificador",
@@ -695,7 +872,14 @@
       "PenalizadorProyectil": "−2 (proyectil)",
       "PXAcumulados": "PX acumulados",
       "PXAnadir": "PX a añadir: ",
-      "EligeEspecializacion": "Elige una especialización:"
+      "EligeEspecializacion": "Elige una especialización:",
+      "EspecializacionTitulo": "Especialización — {nombre}"
+    },
+    "Explosion": {
+      "Ayuda": "Marca como objetivo a quienes estén a esa distancia y pulsa su botón. Las armaduras protegen la mitad; la protección natural, entera.",
+      "SinObjetivos": "Marca antes como objetivo a quienes alcance la explosión.",
+      "SinDados": "{nombre} necesita un daño en dados, por ejemplo 5d6.",
+      "Aplicada": "Explosión de {pd} PD aplicada a {nombres}."
     },
     "Distancia": {
       "corta": "Corta — 0-14 m (10)",
@@ -750,7 +934,14 @@
       "Despertar": "Despertar",
       "AplicarPasion": "Aplicar — el personaje no resistió",
       "DespertarDesc": "{actor}: el Narrador despierta tu pasión de {pasion}.",
-      "DespertarInstr": "Tira Espíritu vs {dificultad} para resistirte."
+      "DespertarInstr": "Tira Espíritu vs {dificultad} para resistirte.",
+      "Amor": "Amor",
+      "Odio": "Odio",
+      "PasionExtra": "Pasión Extra",
+      "DifFacil": "Fácil (9)",
+      "DifNormal": "Normal (12)",
+      "DifDificil": "Difícil (15)",
+      "DifMuyDificil": "Muy Difícil (18)"
     },
     "CC": {
       "RepartirValores": "Repartir valores",
@@ -783,8 +974,11 @@
         "SeleccionaEspecializacion": "Selecciona una especialización antes de continuar.",
         "SeleccionaReligion": "Selecciona una ideología religiosa.",
         "PLExactos": "Debes repartir exactamente {pl} PL ({dir} {diff}).",
+        "EligeReligionBono": "Elige si tu Lealtad adicional va a la Ley o al Caos.",
         "ReligionMasPL": "La religión elegida debe tener más PL que cualquier otra.",
         "EspConsagradoSuperado": "El Espíritu Consagrado ({espConsa}) supera el Espíritu del personaje ({espiritu}).",
+        "EligeNivelesProfesion": "Elige a qué van los niveles de tu profesión, sin repetir.",
+        "EligeVerbosEsferas": "Elige a qué Verbos y Esferas van los niveles de tu profesión.",
         "PPNegativo": "Los PP están en negativo. Reduce hechizos extra o revisa tus ventajas.",
         "IntroducirNombre": "Introduce un nombre para el personaje.",
         "ReducirPuntos": "Debes reducir {n} punto(s) de las características para esta categoría de edad y especie.",
@@ -893,7 +1087,16 @@
       "InfoCriatura": "Criatura \"{nombre}\" importada.",
       "InfoAutomata": "Autómata \"{nombre}\" importado.",
       "InfoDemonio": "Demonio \"{nombre}\" importado.",
-      "ResolverHabilidades": "Resolver habilidades"
+      "ResolverHabilidades": "Resolver habilidades",
+      "HabilidadesAyuda": "Estas habilidades no coinciden exactamente con el compendio. Elige a cuál corresponde cada una, o déjala como valor numérico.",
+      "ColTexto": "Texto",
+      "ColHabilidadCompendio": "Habilidad del compendio",
+      "ValorNumerico": "— Valor numérico —",
+      "HabilidadesArmas": "Habilidades de armas",
+      "ArmasAyuda": "Elige la habilidad de combate correspondiente para cada arma.",
+      "ColArma": "Arma",
+      "ColHabilidad": "Habilidad",
+      "AlcanceDescripcion": "Alcance {rango}."
     },
     "Demonio": {
       "ValorMagico": "Valor Mágico",
@@ -905,7 +1108,41 @@
       "Coste": "Coste (mb)",
       "Movimiento": "Movimiento",
       "Teaurgo": "Teúrgo",
-      "ArrastraPoderes": "Arrastra poderes (hechizos) desde el compendio"
+      "ArrastraPoderes": "Arrastra Rasgos / Poderes del compendio de Bestiario, o hechizos (VM según su dificultad)",
+      "SoloBestiario": "Solo se pueden añadir Rasgos/Poderes o Debilidades del compendio de Bestiario.",
+      "CreadorTitulo": "Creador de Autómata de la Ley",
+      "Paso": {
+        "1": "Base",
+        "2": "Stats",
+        "3": "Habilidades",
+        "4": "VM",
+        "5": "Fabricación",
+        "6": "Virtud",
+        "7": "Resumen"
+      },
+      "FaltaNombre": "Introduce un nombre para el autómata.",
+      "FaltaTeurgo": "Selecciona el teúrgo creador o introduce su nombre manualmente.",
+      "FaltaMente": "Introduce el valor de Mente del teúrgo creador.",
+      "FaltanCaracteristicas": "Tira todas las características antes de continuar.",
+      "VMExcedido": "Has gastado más VM del disponible.",
+      "SoloHabilidades": "Solo se pueden añadir items de tipo Habilidad.",
+      "SoloRasgos": "Solo se pueden añadir Rasgos / Poderes del compendio de Bestiario o hechizos.",
+      "VMInsuficiente": "VM insuficiente. Necesitas {vm} VM pero solo quedan {restante}.",
+      "SoloDebilidades": "Solo se pueden añadir Debilidades del compendio de Bestiario.",
+      "SinTablaDebilidades": "No se encontró la tabla 'Debilidades de Bestiario'.",
+      "NuevoNombre": "Nuevo Autómata",
+      "CuerpoArmadura": "Cuerpo del autómata",
+      "TiradaStat": "{stat} del autómata {nombre}",
+      "ElegirBase": "«{nombre}» no está en el compendio de habilidades. Elige la base sobre la que se calcula:",
+      "PoolExcedido": "Has repartido más puntos de habilidad de los disponibles (Mente del diseñador × 3).",
+      "Fabricacion": {
+        "Ayuda": "Crear un autómata es una empresa de tres meses (p. 258-259): primero se pasa la inspiración a papel con Academia y luego se monta la máquina con Artesanía. La dificultad de ambas es la Mente del teúrgo inventor × 2. Si el montaje falla, hace falta otra empresa.",
+        "PlanoAjeno": "Diseño ajeno (omite la tirada de Academia)",
+        "Diseno": "Diseño en papel",
+        "Montaje": "Montaje",
+        "Dif": "Dif.",
+        "SuperaDiseno": "Supera primero el diseño en papel."
+      }
     },
     "Nuevo": {
       "rasgo": "Nuevo rasgo",
@@ -920,7 +1157,11 @@
       "habilidadEspecial": "Nueva habilidad especial",
       "rasgoPersonalidad": "Nuevo rasgo de personalidad",
       "debilidad": "Nueva debilidad",
-      "consumible": "Nuevo consumible"
+      "consumible": "Nuevo consumible",
+      "objetoMagico": "Nuevo objeto mágico",
+      "rasgoPoder": "Nuevo rasgo / poder",
+      "especializacion": "Nueva especialización",
+      "habilidad": "Nueva habilidad"
     },
     "Warn": {
       "HabilidadEspecializada": "{nombre} es una habilidad especializada (E). Necesitas al menos Nivel 1 para intentarla.",
@@ -935,6 +1176,7 @@
       "SinObjetivo": "Selecciona un objetivo para la Lucha de Espíritu.",
       "Nvs1SinDefensor": "Para Nvs1 debes seleccionar como objetivo al defensor único antes de atacar.",
       "PAEspecializada": "Primeros Auxilios (E): necesitas Nivel 1 o superior para intentar procedimientos complejos.",
+      "EspeciePuntosRepartidos": "Al crear el personaje, «{nombre}» dio {n} punto(s) para repartir entre Cuerpo, Mente y Espíritu. Réstalos a mano donde corresponda.",
       "NoAgonia": "{nombre} no está en agonía.",
       "SinHabilidadesSeleccionadas": "No seleccionaste ninguna habilidad.",
       "DemasiadosPX": "Solo puedes asignar {max} PX. Has marcado {marcadas} habilidades."
@@ -972,10 +1214,56 @@
       "AmbosImpactan0PE": "Tablas — ambos impactan con 0 PE",
       "NadieImpacta": "Tablas — nadie impacta",
       "ComplicacionTitulo": "Complicación — {num}",
-      "ResultadoDesconocido": "Resultado desconocido."
+      "ResultadoDesconocido": "Resultado desconocido.",
+      "BotonTrastorno": "Tirar en la lista de trastornos",
+      "TrastornoTitulo": "Trastorno mental — {num}",
+      "SinTablaTrastornos": "No se encuentra la tabla «Trastornos Mentales» en el compendio Tablas.",
+      "CrujidoPD": "Herida de {pd} PD (los PM gastados en el conjuro). La armadura no protege.",
+      "CrujidoAyuda": "Marca como objetivo a todos los presentes, incluido el hechicero, y pulsa el botón.",
+      "BotonCrujido": "Aplicar herida de {pd} PD",
+      "CrujidoSinObjetivos": "Marca antes como objetivo a todos los presentes.",
+      "CrujidoAplicado": "Herida de {pd} PD aplicada a {nombres}.",
+      "BotonGrieta": "Tirada de Fuerza (dif. 12)",
+      "GrietaSinPersonaje": "Selecciona tu ficha en la escena, o ten un personaje asignado, para hacer la tirada.",
+      "Complicacion": {
+        "Mele": {
+          "1": "Golpeas a un amigo cercano (impacto con 0 éxitos). Si no hay nadie cerca, vuelve a tirar.",
+          "2": "Sin resuello. Quedas <strong>Debilitado</strong> este turno y el siguiente.",
+          "3": "Vista nublada (sangre o sudor en los ojos). −2 a tu próxima tirada.",
+          "4": "Te expones con torpeza. El oponente tiene <strong>+2</strong> en su próxima acción contra ti.",
+          "5": "Tropiezas y caes al suelo.",
+          "6": "Se te cae una pieza de armadura. Resta 1 a tu Protección hasta recuperarla.",
+          "7": "Se te cae el arma, queda clavada en algo, o pierdes un objeto del equipo.",
+          "8": "Distracción seria. Tu oponente se beneficia de una <strong>Proeza</strong>.",
+          "9": "El arma se rompe. Si es un arma natural, recibes tanto daño como tu MD.",
+          "10": "Te hieres con tu propia arma o el entorno. Sufres <strong>1d6 PD</strong> (contundente).",
+          "11": "<strong>Desastre.</strong> Tira dos veces en esta tabla."
+        },
+        "Magia": {
+          "1": "Punzadas de dolor. Quedas <strong>Debilitado</strong> este turno y el siguiente.",
+          "2": "Horrendas visiones. <strong>Incapacitado</strong> durante 1d6 turnos.",
+          "3": "Invocación. Aparece una criatura menor (no hostil, pero problemática).",
+          "4": "Error. El hechizo afecta a un blanco distinto del elegido.",
+          "5": "Trastorno. Tirada de <strong>Espíritu</strong> (dif. 12) o adquieres un trastorno mental de la «Lista de trastornos mentales» [p. 150]. Los efectos duran hasta el final de la aventura.",
+          "6": "Rebosamiento. Pierdes el <strong>doble de los PM</strong> previstos para el hechizo.",
+          "7": "Disrupción. Hemorragias internas: sufres una herida de <strong>1d3 PD</strong>.",
+          "8": "Deformación. Una parte del cuerpo sufre una deformación permanente.",
+          "9": "Incapacitación mágica. No puedes lanzar conjuros durante <strong>una hora</strong>.",
+          "10": "Pulsión. Sientes la necesidad de lanzar un nuevo conjuro, a elegir, en el turno siguiente, sobre el mismo blanco si es posible; si no, sobre otro. Puedes resistirte con una tirada de <strong>Espíritu</strong> (dif. 12).",
+          "11": "Explosión de luz. Desprendes una potente luz durante el resto del turno. Todos los presentes (menos tú) quedan <strong>cegados</strong> hasta el final del turno siguiente.",
+          "12": "Mermado. Adquieres una debilidad mágica al azar durante una hora.",
+          "13": "Crujido espaciotemporal. La realidad tiembla y daña todo el entorno. Todos los presentes sufren una herida de tantos PD como PM se gastaron en el conjuro. Los objetos se agrietan y los más frágiles se rompen en pedazos.",
+          "14": "Grieta en el tejido del Multiverso. Se abre un portal a otro plano. Todos los presentes son catapultados hacia él si no pasan una tirada de <strong>Fuerza</strong> (dif. 12). También puede llegar algo por la fisura. Pasado un turno, la grieta se cierra. Narrador y jugadores deciden con qué plano comunicaba.",
+          "15": "Fugacidad. El hechizo dura solo 1 turno. Si era de efecto inmediato, su efecto se reduce o se debilita. Si el lanzamiento falló, pierdes 1 PM adicional.",
+          "16": "<strong>Desastre.</strong> Tira dos veces en esta tabla."
+        }
+      }
     },
     "Intervencion": {
-      "Titulo": "Intervención Divina — {nombre}"
+      "Titulo": "Intervención Divina — {nombre}",
+      "Tirada": "Intervención: {nombre}",
+      "Exitosa": "Intervención exitosa: −{coste} PL en {religion} (quedan {pl}).",
+      "Fallida": "Intervención fallida: −{coste} PL en {religion} (quedan {pl})."
     },
     "FinSesion": {
       "Titulo": "Fin de Sesión",
@@ -991,7 +1279,27 @@
       "TituloIndiferente": "Indiferente — Transferir PL",
       "LabelOrigen": "Origen",
       "LabelDestino": "Destino",
-      "LabelCantidadMax": "Cantidad (máx. 3)"
+      "LabelCantidadMax": "Cantidad (máx. 3)",
+      "Servicial": "Servicial: +2 PL en {religion} (total: {total}).",
+      "AtemorizadoFortuna": "Atemorizado: −3 PL, +1 Fortuna.",
+      "AtemorizadoPL": "Atemorizado: −1 Fortuna, +3 PL.",
+      "Pragmatico": "Pragmático: −3 PL. Anota +1 PE extra en una habilidad marcada.",
+      "RebeldeDestino": "Rebelde: −20 PL, +1 Destino.",
+      "RebeldePL": "Rebelde: −1 Destino, +20 PL.",
+      "Indiferente": "Indiferente: transferidos {n} PL de {origen} a {destino}.",
+      "Guias": "Guías interpretativas: +{fortuna} Fortuna.",
+      "SubidaNivel": "Subida de nivel:",
+      "Nivel": "Nv. {nivel}",
+      "FortunaTrasfondo": "<strong>+{fortuna} Fortuna</strong> por marcas de trasfondo."
+    },
+    "LealtadPM": {
+      "Religion": "Religión",
+      "Cantidad": "Cantidad de PL a convertir",
+      "Tarjeta": "Lealtad → PM",
+      "Texto": "Convertidos {n} PL de {religion} en {pm} PM."
+    },
+    "Remoto": {
+      "SinNarrador": "No hay ningún narrador conectado que pueda aplicar el cambio."
     },
     "FinAventura": {
       "Titulo": "Fin de Aventura — {nombre}",
@@ -1012,7 +1320,110 @@
       "EtiquetaDesangre": "Primeros Auxilios (Detener Desangre)",
       "AgoniaEstabilizada": "{nombre}: agonía estabilizada. Ya no pierde PD/minuto.",
       "DesangteDetenido": "{nombre}: desangre detenido.",
-      "Estabilizado": "{nombre} estabilizado. La agonía se detiene."
+      "Estabilizado": "{nombre} estabilizado. La agonía se detiene.",
+      "PorCritico": "(+{pd} PD por crítico)",
+      "Curados": "<strong>{nombre}</strong>: +{pd} PD curados{critico}. Herida marcada como \"Sanando\".",
+      "NoSana": "La herida de <strong>{nombre}</strong> no está sanando."
+    },
+    "Dados": {
+      "Nombre": "Tierras Quebradas"
+    },
+    "Estado": {
+      "ocupado": "Ocupado",
+      "derribado": "Derribado",
+      "RivalEnSuelo": "Rival en el suelo",
+      "NotaOcupado": "{nombre} está Ocupado: solo puede defenderse; si gana, evita el daño.",
+      "NotaDerribado": "{nombre} está en el suelo: su rival tiene +2.",
+      "SinPermiso": "No tienes permiso para cambiar los estados de ese personaje.",
+      "Boton": {
+        "ocupado": "{nombre} queda Ocupado",
+        "derribado": "{nombre} queda derribado"
+      }
+    },
+    "Maniobra": {
+      "Etiqueta": "Maniobra",
+      "Ninguna": "— Ninguna —",
+      "ConDanho": "Con daño (−2, solo maniobras 0/−2)",
+      "ElRival": "el rival",
+      "Contra": "Contra",
+      "OtroObjetivo": "No recibe el impacto: la maniobra va contra otro adversario.",
+      "ReducirArmadura": "Reducir armadura",
+      "SinPermiso": "No tienes permiso para modificar la armadura de ese personaje.",
+      "SinArmadura": "{nombre} no lleva armadura equipada: ajusta su protección a mano.",
+      "ArmaduraReducida": "{armadura} de {nombre} queda con Protección {proteccion}.",
+      "SinEfecto": "{nombre}: sin efecto, no gana la melé.",
+      "Grupo": {
+        "tactica": "Tácticas",
+        "sustituye": "Sustituyen al impacto",
+        "acompana": "Acompañan al impacto"
+      },
+      "Resultado": {
+        "Exito": "lo consigue",
+        "Fallo": "no lo consigue",
+        "Comparar": "sin objetivo, compáralo a mano"
+      },
+      "Nombre": {
+        "carga": "Carga o picado",
+        "defensaCompleta": "Defensa completa",
+        "subirGuardia": "Subir la guardia",
+        "jugarsela": "Jugársela",
+        "plantarLanza": "Plantar la lanza",
+        "ponerPunhal": "Poner puñal al cuello",
+        "presa": "Presa",
+        "arrebatarArma": "Arrebatar arma",
+        "combateCerrado": "Combate cerrado",
+        "derribar": "Derribar",
+        "desarmar": "Desarmar",
+        "destrozarArmadura": "Destrozar armadura",
+        "distraer": "Distraer",
+        "empujar": "Empujar",
+        "romperArma": "Romper arma",
+        "saltoDerribo": "Salto y derribo",
+        "barrido": "Barrido",
+        "puntoDebilMitad": "Buscar punto débil: mitad de Protección",
+        "puntoDebilEscudo": "Buscar punto débil: ignorar escudo",
+        "combo": "Combo",
+        "empalar": "Empalar",
+        "mantenerRaya": "Mantener a raya",
+        "noquear": "Noquear"
+      },
+      "Efecto": {
+        "carga": "Carga: MD doblado. Mientras siga cargando, quien le esquive o le dispare tiene +2.",
+        "defensaCompleta": "Defensa completa: no causa daño. Queda Ocupado todo el turno.",
+        "subirGuardia": "Subir la guardia: el daño causado se reduce a la mitad. Suma +2 a su Protección.",
+        "jugarsela": "Jugársela: quienes estén en melé con él le dan antes un golpe aislado; si sigue en pie, da un golpe aislado con +2.",
+        "plantarLanza": "Plantar la lanza: al daño del arma se suma el MD doblado del atacante en carga, no el propio.",
+        "ponerPunhal": "Poner puñal al cuello: se resuelve como golpe aislado, sin bonificador por sorpresa. Si degüella, la víctima tira Fuerza a dificultad daño del arma + MD + 10: si falla, muere; si lo logra, queda Incapacitada con 0 PV.",
+        "presa": "Presa: −4 si solo usa una mano. Si tiene éxito, al turno siguiente, en la cuarta fase, tirada enfrentada de Fuerza.",
+        "arrebatarArma": "Arrebatar arma: si gana una tirada enfrentada de Fuerza, quita el arma a {rival}. −2 a Pelea contra espada, daga o escudo que no sea pequeño.",
+        "combateCerrado": "Combate cerrado: desde el turno siguiente, {rival} solo puede impactar con armas cortas. Sale ganando una melé con Esquivar.",
+        "derribar": "Derribar: éxitos + MD = {valor} contra Fuerza {umbral}: {resultado}. Con bisarma o arma con gancho, suma también su daño.",
+        "desarmar": "Desarmar: daño {valor} contra {umbral}: {resultado}.",
+        "destrozarArmadura": "Destrozar armadura: la armadura de {rival} pierde {valor} de Protección. No afecta al escudo.",
+        "distraer": "Distraer: {rival} queda Ocupado el resto del turno y el siguiente.",
+        "empujar": "Empujar: éxitos + MD = {valor} contra Fuerza {umbral}: {resultado}. Mueble 1d3 PD; roca o pared 1d6; borde de un foso, cae. +2 a su Fuerza si es a través de una barandilla.",
+        "romperArma": "Romper arma: daño {valor} contra dificultad {umbral}: {resultado}.",
+        "saltoDerribo": "Salto y derribo: éxitos + Fuerza = {valor} contra Fuerza {umbral}: {resultado}. Si lo derriba, el siguiente turno tiene +2 en la melé y están en combate cerrado.",
+        "barrido": "Barrido: impacta a todos los adversarios de la misma melé.",
+        "puntoDebilMitad": "Buscar punto débil: Protección a la mitad.",
+        "puntoDebilEscudo": "Buscar punto débil: se ignoran el escudo y Subir la guardia.",
+        "combo": "Combo: dos golpes, cada uno con los éxitos y contra la Protección por separado. El de la mano no hábil no suma MD, salvo ambidiestro.",
+        "empalar": "Empalar: daño del arma doblado.",
+        "empalarClavada": "Empalar: daño del arma doblado. Atraviesa la protección: el arma queda clavada [p. 175].",
+        "mantenerRaya": "Mantener a raya: {rival} pasa todo el turno siguiente Ocupado.",
+        "noquear": "Noquear: solo protege el casco (×3). Herida leve: Debilitado; herida grave: Incapacitado, hasta el fin del combate."
+      }
+    },
+    "HeridaGrave": {
+      "Titulo": "Herida grave — {nombre}",
+      "Texto": "{nombre} recibe una herida grave de {magnitud} PD. Además de quedar Debilitado, elige una consecuencia (manual, p. 111):",
+      "TextoIncapacitado": "{nombre} recibe una herida grave de {magnitud} PD y ya está Incapacitado, así que solo queda tirar en Lesiones (manual, p. 111).",
+      "SoloJugador": "La consecuencia de la herida grave de {nombre} la elige su jugador.",
+      "Tolerancia": "Tolerancia al dolor: +2 a la tirada de Cuerpo.",
+      "Lesiones": "Tirar en Lesiones",
+      "Cuerpo": "Tirada de Cuerpo (dificultad {dificultad})",
+      "EtiquetaCuerpo": "Cuerpo (herida grave)",
+      "Incapacitado": "{nombre} falla la tirada de Cuerpo y queda Incapacitado."
     },
     "Lesion": {
       "Titulo": "Tabla de Lesiones — {resultado}",
@@ -1023,10 +1434,66 @@
       "Brazo": "{nombre}: Brazo inutilizado.",
       "Atractivo": "{nombre}: Atractivo reducido de {desde} a {hasta}.",
       "Desangre": "{nombre}: Estado de Desangre activo. Pierde 1 PV al inicio de cada ronda.",
-      "DolorExtremo": "{nombre}: Dolor extremo activo. −2 a todas las tiradas durante el combate."
+      "DolorExtremo": "{nombre}: Dolor extremo activo. −2 a todas las tiradas durante el combate.",
+      "Tirar1d3": "Tirar 1d3 de daño",
+      "ClavadaBoton": "El arma era penetrante: queda clavada",
+      "Clavada": "{nombre}: tiene un arma clavada. Recuperarla cuesta la acción del turno.",
+      "ClavadaAplicada": "Arma clavada marcada",
+      "ProfundaTitulo": "Herida profunda",
+      "ProfundaTexto": "{nombre} recibe {pd} PD más por la herida profunda. La herida pasa a {magnitud} PD y le quedan {pv} PV.",
+      "ProfundaAplicada": "Daño aplicado: +{pd} PD",
+      "ProfundaAgonia": "{nombre} queda Incapacitado y en agonía.",
+      "ProfundaIncapacitado": "{nombre} queda Incapacitado (0 PV).",
+      "Tuerto": "{nombre}: pierde un ojo. Se añade la desventaja «Falta de un ojo» (−2 con armas arrojadizas y de proyectiles).",
+      "Ciego": "{nombre}: ya era tuerto y queda ciego. Se añade «Ceguera» y se marca el estado.",
+      "NotaTuerto": "Falta de un ojo: −2, ya incluido en el bonificador.",
+      "Tabla": {
+        "Pierna": {
+          "Titulo": "Pierna o pata inutilizada",
+          "Tipos": "todas",
+          "Efecto": "La pierna queda inutilizada. El herido cae al suelo y solo puede desplazarse arrastrándose. Si el arma es <em>cortante</em>, añade efecto de <strong>Desangre</strong>."
+        },
+        "Brazo": {
+          "Titulo": "Brazo o miembro inutilizado",
+          "Tipos": "todas",
+          "Efecto": "El brazo queda inutilizado y suelta lo que sostenía. Si el arma es <em>cortante</em>, añade efecto de <strong>Desangre</strong>."
+        },
+        "Conmocion": {
+          "Titulo": "Conmoción cerebral",
+          "Tipos": "contundentes y cortantes",
+          "Efecto": "Hemorragia interna en el cerebro. El herido tira <strong>Cuerpo</strong> a dificultad igual a la magnitud de la herida para no quedar <strong>Incapacitado</strong>."
+        },
+        "Profunda": {
+          "Titulo": "Herida profunda",
+          "Tipos": "penetrantes y cortantes",
+          "Efecto": "El arma se hunde alcanzando órganos internos. Suma <strong>1d3</strong> al daño. Si el arma es <em>penetrante</em>, queda clavada."
+        },
+        "Facial": {
+          "Titulo": "Deformación facial",
+          "Tipos": "todas",
+          "Efecto": "El arma quiebra la mandíbula, cercena la nariz o marca el rostro. La víctima pierde <strong>1 punto de Atractivo</strong> (mínimo −3)."
+        },
+        "Desangre": {
+          "Titulo": "Desangre",
+          "Tipos": "cortantes y desgarradoras",
+          "Efecto": "El arma alcanza las vísceras o un vaso sanguíneo importante. La víctima recibe una herida de <strong>Desangre</strong> (1 PD/turno hasta ser tratada con Primeros Auxilios dif. 15)."
+        },
+        "Dolor": {
+          "Titulo": "Dolor extremo",
+          "Tipos": "todas",
+          "Efecto": "El golpe es tan doloroso que el herido sufre <strong>−2</strong> a cualquier tirada durante el resto del combate."
+        },
+        "Ojo": {
+          "Titulo": "Pérdida de un ojo",
+          "Tipos": "penetrantes, cortantes y desgarradoras",
+          "Efecto": "El herido pierde un ojo: <strong>−2</strong> al uso de armas a distancia. Si ya era tuerto, queda ciego."
+        }
+      },
+      "TiradaConmocion": "Cuerpo (Conmoción cerebral)"
     },
     "Mentira": {
-      "Titulo": "5ª marca de La Mentira"
+      "Titulo": "5ª marca de La Mentira",
+      "Completa": "<strong>{nombre}</strong> completa La Mentira. +1 Destino. Anota +5 PX en una habilidad marcada."
     },
     "LinkCreator": {
       "Titulo": "Crear Enlace a Tirada",
@@ -1049,6 +1516,640 @@
       "DialogDificultad": "Dificultad",
       "DialogModificador": "Modificador",
       "DialogModExtra": "Modificador adicional"
+    },
+    "Ajustes": {
+      "TiradasCiegas": "Activar tiradas ciegas",
+      "TiradasCiegasAyuda": "Buscar, Disfrazarse, Documentación, Imponerse, Manipular, Ocultar, Percatarse, Perspicacia, Rastrear y Sigilo se lanzan automáticamente en modo tirada ciega cuando las hacen los jugadores.",
+      "LealtadGeneral": "Lealtad en ficha (general)",
+      "LealtadGeneralAyuda": "Muestra el símbolo de la lealtad dominante del personaje en la cabecera de su ficha.",
+      "LealtadPersonal": "Lealtad en ficha (personal)",
+      "LealtadPersonalAyuda": "Activa o desactiva el símbolo de lealtad en las fichas para el jugador.",
+      "LealtadesTexto": "Lealtades en texto",
+      "LealtadesTextoAyuda": "Muestra las lealtades con etiquetas de texto y valores en círculo, en lugar de los iconos por defecto.",
+      "ModoTrey": "Activar modo Trey",
+      "ModoTreyAyuda": "Muestra una zona de lanzamiento de dados en la esquina inferior izquierda. Añade un botón en los controles para lanzar D6+D8+D10."
+    },
+    "Menu": {
+      "Director": "Widget del Director",
+      "ModoTrey": "Modo Trey — Lanzar D6+D8+D10",
+      "Crear": "Crear",
+      "CrearAutomata": "Crear Autómata",
+      "CrearArtefacto": "Crear Artefacto",
+      "Demonologia": "Demonología",
+      "CreadorPersonaje": "Creador de Personaje",
+      "NuevoPJ": "Nuevo Personaje Jugador",
+      "NuevoPJPregunta": "¿Cómo quieres crear el personaje?",
+      "FichaBlanco": "Ficha en Blanco"
+    },
+    "Bestiario": {
+      "TipoArma": "Tipo: {tipo}"
+    },
+    "Ficha": {
+      "InstruccionesClick": "Click <strong>izquierdo</strong> para tirada normal | Click <strong>derecho</strong> para tirada enfrentada"
+    },
+    "Artefacto": {
+      "NoAlineado": "La virtud no responde — {nombre} no está alineado con la Ley.",
+      "NoAlineadoDetalle": "La virtud no responde — {nombre} no está alineado con la Ley (PL Ley debe superar en ≥10 al resto).",
+      "PMInsuficiente": "PM insuficiente. El artefacto necesita {coste} PM pero solo le quedan {actual}.",
+      "ActivaAuto": "<em>{poder}</em> se activa automáticamente.",
+      "PMObjetoActor": "(−{objeto} PM del objeto, −{actor} PM del actor)",
+      "PMObjeto": "(−{objeto} PM del objeto)",
+      "HaLanzado": "{nombre} ha lanzado <em>{hechizo}</em> usando <em>{objeto}</em>.",
+      "SeleccionaPortador": "Selecciona el portador del artefacto en el tablero.",
+      "SoloHechizos": "Solo se pueden añadir hechizos aquí.",
+      "SoloRasgos": "Solo se pueden añadir rasgos de bestiario aquí.",
+      "SinPM": "El artefacto no tiene PM disponibles.",
+      "UsarSosten": "Usar Sostén",
+      "SostenBonificador": "Bonificador a <strong>{habilidad}</strong>",
+      "LaHabilidadApoyada": "la habilidad apoyada",
+      "SostenRegla": "1 PM = +1 al resultado · declara antes de tirar · máx. {maximo}",
+      "PMGastar": "PM a gastar",
+      "SostenActivo": "Sostén activo: <strong>+{gasto} a {habilidad}</strong> hasta la siguiente tirada.",
+      "HabilidadApoyada": "habilidad apoyada"
+    },
+    "ModoTrey": {
+      "Zona": "zona trey",
+      "Titulo": "Modo Trey",
+      "MasArriba": "Más arriba",
+      "Media": "Distancia media",
+      "MasAbajo": "Más abajo"
+    },
+    "Eleccion": {
+      "armasEspada": "Espada",
+      "armasAsta": "Arma de asta",
+      "armasMangos": "Arma de mango",
+      "armasPunhal": "Puñal",
+      "escudo": "Escudo",
+      "pelea": "Pelea",
+      "arco": "Arco",
+      "ballesta": "Ballesta",
+      "honda": "Honda",
+      "lanzar": "Lanzar",
+      "canonDeMano": "Cañón de mano",
+      "idioma2": "Idioma 2",
+      "idioma3": "Idioma 3"
+    },
+    "ArtefactoCreador": {
+      "Titulo": "Creador de Artefacto",
+      "Paso": {
+        "1": "Base",
+        "2": "Poderes",
+        "3": "Fabricación",
+        "4": "Virtud",
+        "5": "Resumen",
+        "6": "Notas"
+      },
+      "FaltaNombre": "Introduce un nombre para el artefacto.",
+      "FaltaObjeto": "Arrastra un objeto como receptáculo físico del artefacto.",
+      "FaltaTeurgo": "Selecciona el teúrgo creador o introduce su nombre y MEN manualmente.",
+      "SinInspiracion": "El teúrgo no dispone del conjuro Inspiración tecnológica.",
+      "FaltaAcademia": "Debes superar la tirada de Academia (Diseño en papel) antes de continuar.",
+      "FaltaArtesania": "Debes superar la tirada de Artesanía (Ensamblaje físico) antes de continuar.",
+      "SoloTipo": "Solo se pueden añadir {tipo} aquí.",
+      "TipoHechizos": "hechizos",
+      "TipoRasgos": "rasgos de bestiario",
+      "SoloHabilidades": "Solo se pueden añadir habilidades aquí.",
+      "NuevoNombre": "Nuevo Artefacto"
+    },
+    "Enlace": {
+      "Tipo": {
+        "caracteristica": "Característica",
+        "base": "Base de Habilidad",
+        "habilidad": "Habilidad",
+        "hechiceria": "Hechicería y Fortuna",
+        "verbo": "Verbo",
+        "esfera": "Esfera"
+      },
+      "Modo": {
+        "publicroll": "Pública",
+        "gmroll": "Privada",
+        "blindroll": "Oculta"
+      },
+      "Texto": "{label} (Dif. {dif}{mod})"
+    },
+    "DemonioAsistente": {
+      "Titulo": "Asistente de Demonología",
+      "NuevoNombre": "Nuevo demonio",
+      "Paso": {
+        "1": "Hechicero",
+        "2": "Demonio",
+        "3": "Ritual",
+        "4": "Objeto",
+        "5": "Poderes",
+        "6": "Resumen"
+      },
+      "BonoHabilidad": "Bono habilidad",
+      "SalvaguardaFuego": "Salvaguarda fuego",
+      "SalvaguardaArmas": "Salvaguarda armas",
+      "PMPropios": "PM propios",
+      "VinculoConvocacion": "Convocación (alianza voluntaria)",
+      "VinculoInvocacion": "Invocación (vínculo forzado)",
+      "FaltaHechicero": "Selecciona un hechicero o introduce su nombre y Espíritu.",
+      "FaltaDemonio": "Arrastra un demonio al área de soltar antes de continuar.",
+      "InvencionFallida": "La tirada de invención debe ser exitosa para continuar.",
+      "FaltaEspiritu": "Tira el Espíritu del demonio antes de continuar.",
+      "FaltaNombre": "Introduce un nombre para el demonio.",
+      "FaltaTirada": "Realiza la tirada o introduce el resultado manualmente.",
+      "FaltaObjeto": "Arrastra un objeto mundano antes de continuar.",
+      "SoloDemonio": "Suelta un actor de tipo demonio.",
+      "SoloHabilidad": "Suelta un item de tipo Habilidad.",
+      "SoloRasgo": "Suelta un Rasgo de Bestiario.",
+      "MaxDebilidades": "Máximo 2 debilidades.",
+      "SoloHechizo": "Suelta un item de tipo Hechizo.",
+      "FaltaConjuro": "Introduce el nombre del conjuro.",
+      "TiradaInvencion": "Invocar Caos — Invención demoníaca",
+      "TiradaInvocacion": "Invocación — Espíritu",
+      "TiradaStat": "{stat} del demonio",
+      "ArmaduraNatural": "Armadura natural",
+      "Registro": {
+        "Convocacion": "Convocación",
+        "InvocacionExito": "Invocación (éxito)",
+        "InvocacionFracaso": "Invocación (fracaso)"
+      },
+      "Registrada": "{nombre} — {vinculo} registrada."
+    },
+    "Imprimir": {
+      "PV": "PV",
+      "MD": "MD",
+      "Magia": "Magia",
+      "Rasgos": "Rasgos",
+      "Ventajas": "Ventajas",
+      "Equipo": "Equipo",
+      "Heridas": "Heridas",
+      "Armas": "Armas",
+      "Habilidades": "Habilidades",
+      "Hechizos": "Hechizos",
+      "Otros": "Otros",
+      "BasesHabilidades": "Bases de habilidades",
+      "InfoPersonal": "Información personal",
+      "Pactos": "Pactos",
+      "EspirituConsagrado": "Espíritu consagrado",
+      "Guias": "Guías interpretativas",
+      "Equipamiento": "Equipamiento",
+      "RasgosPP": "RASGOS PP",
+      "Notas": "NOTAS",
+      "HL": "HL",
+      "HG": "HG",
+      "Deb": "Deb.",
+      "Inc": "Inc.",
+      "ARM": "ARM",
+      "TotalEquipado": "Total equipado: ARM {arm}, Carga {carga}",
+      "Dano": "Daño",
+      "Alcance": "Alcance",
+      "DIF": "DIF",
+      "PM": "PM",
+      "PP": "PP",
+      "SanandoMin": "sanando",
+      "PNJ": "PNJ",
+      "EspCons": "ESP. Cons.",
+      "Pie": "TIERRAS QUEBRADAS • HOJA DE PERSONAJE {n}/2",
+      "Version": "v. Junio 2024",
+      "Objeto": "Objeto",
+      "Persona": "Persona",
+      "Secreto": "Secreto",
+      "Escenario": "Escenario",
+      "TotalGastado": "Total gastado",
+      "Actual": "Actual",
+      "LeyendaEstorbo": "* Se resta el Estorbo",
+      "LeyendaEspecializada": "E Especializada, no se puede tirar con nivel 0",
+      "Max": "Máx.",
+      "PD": "PD",
+      "Sanando": "Sanando",
+      "Casco": "Casco/Yelmo",
+      "Escudo": "Escudo",
+      "TotalArm": "TOTAL ARM:",
+      "MD1M": "1M",
+      "MD2M": "2M",
+      "FormulaFortuna": "Espíritu",
+      "Sintaxis": "Sintaxis",
+      "Dif": "Dif.",
+      "Logo": "TIERRAS<br>QUEBRADAS",
+      "Jugador": "Jugador/a",
+      "FormulaFuerza": "CUE + TAM",
+      "Destino": "DESTINO",
+      "PuntosVida": "PUNTOS DE VIDA",
+      "Rasguno": "Rasguño",
+      "HeridaLeve": "Herida leve",
+      "HeridaGrave": "Herida grave",
+      "DebAbrev": "DEB.",
+      "IncapAbrev": "INCAP.",
+      "FormulaPV": "Cuerpo + Tamaño + 10",
+      "ColHabilidad": "HABILIDAD",
+      "ColDano": "DAÑO+MD",
+      "ColTipo": "TIPO",
+      "ColAlcance": "ALCANCE",
+      "ColArmadura": "ARMADURA",
+      "ColTotal": "TOTAL",
+      "ModDano": "MOD. AL DAÑO",
+      "FormulaMD": "Fuerza/3",
+      "Fortuna": "FORTUNA",
+      "Edad": "Edad",
+      "Origen": "Origen",
+      "Profesion": "Profesión",
+      "Entorno": "Entorno",
+      "Religion": "Religión",
+      "IdiomaNativo": "Idioma nativo",
+      "DescripcionFisica": "Descripción física",
+      "HistoriaPersonal": "Historia personal",
+      "Lealtad": "LEALTAD",
+      "ActitudDivina": "Actitud ante lo divino",
+      "Hechiceria": "HECHICERÍA",
+      "Motivacion": "Motivación",
+      "TuMentira": "Tu mentira",
+      "Pasiones": "Pasiones",
+      "Amor": "AMOR",
+      "Odio": "ODIO",
+      "RasgosPositivos": "Personalidad. Rasgos Positivos",
+      "RasgosNegativos": "Personalidad. Rasgos Negativos",
+      "Carga": "Carga",
+      "Dinero": "Dinero",
+      "Estorbo": "Estorbo",
+      "Total": "Total",
+      "PuntosMagia": "PUNTOS DE MAGIA",
+      "FormulaPM": "Espíritu x2"
+    },
+    "Creador": {
+      "Habilidad": {
+        "atletismo": {
+          "label": "Atletismo"
+        },
+        "esquivar": {
+          "label": "Esquivar"
+        },
+        "nadar": {
+          "label": "Nadar (E)"
+        },
+        "sigilo": {
+          "label": "Sigilo"
+        },
+        "trepar": {
+          "label": "Trepar"
+        },
+        "actuacion": {
+          "label": "Actuación (E)"
+        },
+        "callejeo": {
+          "label": "Callejeo"
+        },
+        "disfrazarse": {
+          "label": "Disfrazarse"
+        },
+        "encanto": {
+          "label": "Encanto"
+        },
+        "imponerse": {
+          "label": "Imponerse"
+        },
+        "instruir": {
+          "label": "Instruir"
+        },
+        "manipulacion": {
+          "label": "Manipular"
+        },
+        "oratoria": {
+          "label": "Oratoria"
+        },
+        "tratarAnimales": {
+          "label": "Tratar animales"
+        },
+        "academia": {
+          "label": "Academia (E)"
+        },
+        "conocimientoMagico": {
+          "label": "Conocimiento mágico (E)"
+        },
+        "estrategia": {
+          "label": "Estrategia (E)"
+        },
+        "idioma2": {
+          "label": "Idioma 2 (E)"
+        },
+        "idioma3": {
+          "label": "Idioma 3 (E)"
+        },
+        "leyendas": {
+          "label": "Leyendas"
+        },
+        "medicina": {
+          "label": "Medicina (E)"
+        },
+        "memorizar": {
+          "label": "Memorizar"
+        },
+        "multiverso": {
+          "label": "Multiverso (E)"
+        },
+        "naturaleza": {
+          "label": "Naturaleza"
+        },
+        "navegacion": {
+          "label": "Navegación (E)"
+        },
+        "pociones": {
+          "label": "Pociones (E)"
+        },
+        "suenhos": {
+          "label": "Sueños (E)"
+        },
+        "tierrasQuebradas": {
+          "label": "Tierras Quebradas"
+        },
+        "buscar": {
+          "label": "Buscar"
+        },
+        "documentacion": {
+          "label": "Documentación"
+        },
+        "juego": {
+          "label": "Juego"
+        },
+        "percatarse": {
+          "label": "Percatarse"
+        },
+        "perspicacia": {
+          "label": "Perspicacia"
+        },
+        "rastrear": {
+          "label": "Rastrear"
+        },
+        "seguir": {
+          "label": "Seguir"
+        },
+        "arco": {
+          "label": "Arco (E)"
+        },
+        "ballesta": {
+          "label": "Ballesta"
+        },
+        "canonDeMano": {
+          "label": "Disparo"
+        },
+        "honda": {
+          "label": "Honda (E)"
+        },
+        "artesania": {
+          "label": "Artesanía (E)"
+        },
+        "forzarCerraduras": {
+          "label": "Forzar cerraduras (E)"
+        },
+        "hurtar": {
+          "label": "Hurtar"
+        },
+        "manejarCarros": {
+          "label": "Manejar carros"
+        },
+        "ocultar": {
+          "label": "Ocultar"
+        },
+        "primerosAuxilios": {
+          "label": "Primeros auxilios (E)"
+        },
+        "armasAsta": {
+          "label": "Asta"
+        },
+        "escudo": {
+          "label": "Escudo"
+        },
+        "armasEspada": {
+          "label": "Espada"
+        },
+        "armasMangos": {
+          "label": "Mango"
+        },
+        "armasPunhal": {
+          "label": "Puñal"
+        },
+        "lanzar": {
+          "label": "Lanzar"
+        },
+        "manejarBotes": {
+          "label": "Manejar botes (E)"
+        },
+        "montar": {
+          "label": "Montar"
+        },
+        "pelea": {
+          "label": "Pelea"
+        }
+      },
+      "Grupo": {
+        "agilidad": {
+          "label": "Agilidad (AGI)"
+        },
+        "comunicacion": {
+          "label": "Comunicación (COM)"
+        },
+        "cultura": {
+          "label": "Cultura (CUL)"
+        },
+        "percepcion": {
+          "label": "Percepción (PER)"
+        },
+        "tecnica": {
+          "label": "Técnica (TEC)"
+        },
+        "vigor": {
+          "label": "Vigor (VIG)"
+        }
+      },
+      "Fondo": {
+        "indigente": {
+          "label": "Indigente",
+          "desc": "Mendigos y nómadas"
+        },
+        "pobre": {
+          "label": "Pobre",
+          "desc": "Campesinos, cazadores, marineros y mineros"
+        },
+        "frugal": {
+          "label": "Frugal",
+          "desc": "Artesanos, bandidos, criados, chamanes, soldados y piratas"
+        },
+        "acomodado": {
+          "label": "Acomodado",
+          "desc": "Asesinos, artistas, espías, ladrones y mensajeros"
+        },
+        "prospero": {
+          "label": "Próspero",
+          "desc": "Hechiceros, sabios, sacerdotes y guerreros de élite"
+        },
+        "rico": {
+          "label": "Rico",
+          "desc": "Mercaderes y nobles cortesanos"
+        }
+      },
+      "Ideologia": {
+        "ley": {
+          "label": "La Ley",
+          "desc": "Orden, civilización y progreso (Patriarcado / Tres Valles)"
+        },
+        "caos": {
+          "label": "El Caos",
+          "desc": "Cambio, libertad y fuerza (Excelsa / Merendrak)"
+        },
+        "equilibrio": {
+          "label": "El Equilibrio Cósmico",
+          "desc": "Punto medio entre Orden y Entropía. Sin devoción ni promesas."
+        },
+        "elementales": {
+          "label": "Los Señores Elementales",
+          "desc": "Adoración a las fuerzas de la naturaleza"
+        },
+        "antepasados": {
+          "label": "Los Antepasados",
+          "desc": "Culto a los ancestros de los Caídos (Imanguk, Jungla)"
+        },
+        "sincretismo": {
+          "label": "Sincretismo",
+          "desc": "Adoración conjunta de dioses de la Ley y el Caos (isla de Templanza)"
+        },
+        "sinReligion": {
+          "label": "Sin Religión",
+          "desc": "Sin lealtad a ningún panteón. Nunca puede alinearse."
+        }
+      },
+      "Actitud": {
+        "servicial": {
+          "label": "Servicial",
+          "desc": "Entiende la superioridad absoluta de los dioses y los sirve lealmente"
+        },
+        "atemorizado": {
+          "label": "Atemorizado",
+          "desc": "Cumple con la religión por miedo al castigo divino"
+        },
+        "pragmatico": {
+          "label": "Pragmático",
+          "desc": "Ve su servicio como un intercambio por poder y beneficios"
+        },
+        "rebelde": {
+          "label": "Rebelde",
+          "desc": "Siente rencor hacia los dioses y busca un mundo libre de su influencia"
+        },
+        "indiferente": {
+          "label": "Indiferente",
+          "desc": "Intenta permanecer ajeno a las disputas divinas"
+        }
+      },
+      "Edad": {
+        "nino": {
+          "label": "Niño",
+          "rango": "10–15 años"
+        },
+        "joven": {
+          "label": "Joven",
+          "rango": "16–20 años"
+        },
+        "adulto": {
+          "label": "Adulto",
+          "rango": "21–35 años"
+        },
+        "mayor": {
+          "label": "Mayor",
+          "rango": "36–49 años"
+        },
+        "viejo": {
+          "label": "Viejo",
+          "rango": "50–64 años"
+        },
+        "anciano": {
+          "label": "Anciano",
+          "rango": "+65 años"
+        }
+      },
+      "Paso": {
+        "caracteristicas": {
+          "label": "Características",
+          "short": "Caract."
+        },
+        "edad": {
+          "label": "Edad",
+          "short": "Edad"
+        },
+        "especie": {
+          "label": "Especie",
+          "short": "Especie"
+        },
+        "origen": {
+          "label": "Origen",
+          "short": "Origen"
+        },
+        "entorno": {
+          "label": "Entorno",
+          "short": "Entorno"
+        },
+        "profesion": {
+          "label": "Profesión",
+          "short": "Profesión"
+        },
+        "ventajas": {
+          "label": "Ventajas",
+          "short": "Ventajas"
+        },
+        "rasgos": {
+          "label": "Rasgos",
+          "short": "Rasgos"
+        },
+        "equipo": {
+          "label": "Equipo",
+          "short": "Equipo"
+        },
+        "habilidades": {
+          "label": "Habilidades",
+          "short": "Hab."
+        },
+        "religion": {
+          "label": "Religión",
+          "short": "Rel."
+        },
+        "magia": {
+          "label": "Magia",
+          "short": "Magia"
+        }
+      },
+      "Lealtad": {
+        "ley": "Ley",
+        "caos": "Caos",
+        "elementos": "Elementales",
+        "antepasados": "Antepasados"
+      },
+      "Incluido": "(incluido)",
+      "IncluidoProfesion": "(incluido en profesión)",
+      "IncluidoRasgo": "(incluido en rasgo)",
+      "PuntosDistribuir": "+{n} pts. a distribuir",
+      "RasgoPositivo": "Rasgo positivo {n}",
+      "RasgoNegativo": "Rasgo negativo {n}",
+      "Carga": {
+        "Normal": "Normal",
+        "Debilitado": "Debilitado",
+        "Incapacitado": "Incapacitado"
+      },
+      "Magia": {
+        "sin": {
+          "label": "Sin magia",
+          "desc": "Sin capacidad mágica."
+        },
+        "don": {
+          "label": "Don de la magia",
+          "desc": "Potencial innato sin entrenamiento. No empieza con hechizos."
+        },
+        "hechiceria": {
+          "label": "Hechicería",
+          "desc": "Mago entrenado con hechizos, verbos y esferas."
+        },
+        "teurgia": {
+          "label": "Teúrgia",
+          "desc": "Magia blanca ligada a la Ley. Solo hechizos de Esfera Ley (máx. 3 ó 4)."
+        }
+      }
+    },
+    "Abrev": {
+      "cuerpo": "CUE",
+      "mente": "MEN",
+      "espiritu": "ESP",
+      "atractivo": "ATR",
+      "tamano": "TAM",
+      "fuerza": "FUE"
     }
   }
 }
