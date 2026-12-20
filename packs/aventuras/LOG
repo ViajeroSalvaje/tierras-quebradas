@@ -1,3 +1,8 @@
-2026/09/24-13:58:54.613 4014 Recovering log #546
-2026/09/24-13:58:54.620 4014 Delete type=0 #546
-2026/09/24-13:58:54.620 4014 Delete type=3 #545
+2026/12/19-18:10:04.168 5a48 Recovering log #645
+2026/12/19-18:10:04.174 5a48 Delete type=0 #645
+2026/12/19-18:10:04.174 5a48 Delete type=3 #644
+2026/12/19-21:03:48.247 9c20 Level-0 table #649: started
+2026/12/19-21:03:48.248 9c20 Level-0 table #649: 0 bytes OK
+2026/12/19-21:03:48.251 9c20 Delete type=0 #647
+2026/12/19-21:03:48.261 9c20 Manual compaction at level-0 from '!adventures!YSxZj9RUMbds2V1I' @ 72057594037927935 : 1 .. '!items!gwljIcQDGsx6vj7Z' @ 0 : 0; will stop at (end)
+2026/12/19-21:03:48.275 9c20 Manual compaction at level-1 from '!adventures!YSxZj9RUMbds2V1I' @ 72057594037927935 : 1 .. '!items!gwljIcQDGsx6vj7Z' @ 0 : 0; will stop at (end)

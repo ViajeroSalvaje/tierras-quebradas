@@ -1,5 +1,7 @@
-2026/09/24-13:58:54.270 a0c Recovering log #1245
-2026/09/24-13:58:54.273 a0c Level-0 table #1247: started
-2026/09/24-13:58:54.275 a0c Level-0 table #1247: 12718 bytes OK
-2026/09/24-13:58:54.281 a0c Delete type=0 #1245
-2026/09/24-13:58:54.281 a0c Delete type=3 #1243
+2026/12/19-18:10:03.946 2914 Recovering log #1375
+2026/12/19-18:10:03.951 2914 Delete type=0 #1375
+2026/12/19-18:10:03.951 2914 Delete type=3 #1374
+2026/12/19-21:03:47.974 9c20 Level-0 table #1379: started
+2026/12/19-21:03:47.974 9c20 Level-0 table #1379: 0 bytes OK
+2026/12/19-21:03:47.978 9c20 Delete type=0 #1377
+2026/12/19-21:03:47.979 9c20 Manual compaction at level-0 from '!items!TQbendicion00001' @ 72057594037927935 : 1 .. '!items!TQbendicion00055' @ 0 : 0; will stop at (end)
