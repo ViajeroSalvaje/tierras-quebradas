@@ -1,5 +1,3 @@
-
-
 @import url('https://fonts.googleapis.com/css2?family=Josefin+Sans:ital,wght@0,100..700;1,100..700&display=swap');
 
 :root {
@@ -708,9 +706,9 @@
   padding: 0;
 }
 
-.pv-input.sano   { color: var(--tq-green); }
-.pv-input.leve   { color: #c07010; }
-.pv-input.grave  { color: var(--tq-red-dmg); }
+.pv-input.sano { color: var(--tq-green); }
+.pv-input.leve { color: #c07010; }
+.pv-input.grave { color: var(--tq-red-dmg); }
 .pv-input.muerto { color: #888; }
 
 .pv-sep {
@@ -812,9 +810,9 @@
   font-size: 16px;
 }
 
-.armas-table th:nth-child(1), .armas-table td:nth-child(1) { width: 4%;  text-align: center; }
-.armas-table th:nth-child(4), .armas-table td:nth-child(4) { width: 8%;  text-align: center; }
-.armas-table th:nth-child(5), .armas-table td:nth-child(5) { width: 7%;  text-align: center; }
+.armas-table th:nth-child(1), .armas-table td:nth-child(1) { width: 4%; text-align: center; }
+.armas-table th:nth-child(4), .armas-table td:nth-child(4) { width: 8%; text-align: center; }
+.armas-table th:nth-child(5), .armas-table td:nth-child(5) { width: 7%; text-align: center; }
 .armas-table th:nth-child(6), .armas-table td:nth-child(6) { width: 13%; }
 .armas-table th:nth-child(7), .armas-table td:nth-child(7) { width: 10%; text-align: center; }
 .armas-table th:nth-child(8), .armas-table td:nth-child(8) { width: 14%; }
@@ -853,7 +851,7 @@
   font-size: 16px;
 }
 
-.armaduras-table th:nth-child(1), .armaduras-table td:nth-child(1) { width: 4%;  text-align: center; }
+.armaduras-table th:nth-child(1), .armaduras-table td:nth-child(1) { width: 4%; text-align: center; }
 .armaduras-table th:nth-child(2), .armaduras-table td:nth-child(2) { width: 26%; }
 .armaduras-table th:nth-child(3), .armaduras-table td:nth-child(3) { width: 12%; text-align: center; }
 .armaduras-table th:nth-child(4), .armaduras-table td:nth-child(4) { width: 18%; }
@@ -2040,10 +2038,10 @@
   color: var(--tq-text);
 }
 
-.tq-tirada-resultado.critico  { border-color: #2a7aad; background: #fdf6e0; }
-.tq-tirada-resultado.exito    { border-color: var(--tq-teal); }
-.tq-tirada-resultado.parcial  { border-color: #c07010; }
-.tq-tirada-resultado.fallo    { border-color: rgba(28,100,115,0.4); }
+.tq-tirada-resultado.critico { border-color: #2a7aad; background: #fdf6e0; }
+.tq-tirada-resultado.exito { border-color: var(--tq-teal); }
+.tq-tirada-resultado.parcial { border-color: #c07010; }
+.tq-tirada-resultado.fallo { border-color: rgba(28,100,115,0.4); }
 .tq-tirada-resultado.complicacion { border-color: #a01010; }
 
 .tq-tirada-resultado .tirada-etiqueta {
@@ -2066,11 +2064,11 @@
   flex-wrap: wrap;
 }
 
-.tq-tirada-resultado .dado-valor   { font-size: 18px; color: var(--tq-teal); font-weight: bold; }
-.tq-tirada-resultado .total-valor  { font-size: 20px; font-weight: bold; color: var(--tq-text); }
+.tq-tirada-resultado .dado-valor { font-size: 18px; color: var(--tq-teal); font-weight: bold; }
+.tq-tirada-resultado .total-valor { font-size: 20px; font-weight: bold; color: var(--tq-text); }
 .tq-tirada-resultado .dificultad-valor { color: var(--tq-text-dim); }
-.tq-tirada-resultado .vs           { color: rgba(28,100,115,0.5); font-size: 10px; }
-.tq-tirada-resultado .separador    { color: rgba(28,100,115,0.4); }
+.tq-tirada-resultado .vs { color: rgba(28,100,115,0.5); font-size: 10px; }
+.tq-tirada-resultado .separador { color: rgba(28,100,115,0.4); }
 
 .tq-tirada-resultado .tirada-resultado-label {
   display: flex;
@@ -2079,10 +2077,10 @@
   margin-top: 4px;
 }
 
-.tq-tirada-resultado.critico    .tirada-resultado-label strong { color: #2a7aad; }
-.tq-tirada-resultado.exito      .tirada-resultado-label strong { color: var(--tq-green); }
-.tq-tirada-resultado.parcial    .tirada-resultado-label strong { color: #c07010; }
-.tq-tirada-resultado.fallo      .tirada-resultado-label strong { color: var(--tq-text-dim); }
+.tq-tirada-resultado.critico .tirada-resultado-label strong { color: #2a7aad; }
+.tq-tirada-resultado.exito .tirada-resultado-label strong { color: var(--tq-green); }
+.tq-tirada-resultado.parcial .tirada-resultado-label strong { color: #c07010; }
+.tq-tirada-resultado.fallo .tirada-resultado-label strong { color: var(--tq-text-dim); }
 .tq-tirada-resultado.complicacion .tirada-resultado-label strong { color: var(--tq-red-dmg); }
 
 .tq-tirada-resultado .exitos {
@@ -2332,7 +2330,7 @@
   white-space: nowrap;
 }
 .tirada-dialogo .tq-melee-fila input[type="number"] { width: 52px; }
-.tirada-dialogo .tq-melee-fila input[type="text"]   { width: 52px; }
+.tirada-dialogo .tq-melee-fila input[type="text"] { width: 52px; }
 
 .tirada-dialogo .tq-campo-grupo {
   display: flex;
@@ -3079,6 +3077,53 @@
 .tierras-quebradas ::-webkit-scrollbar-thumb { background: rgba(28,100,115,0.4); border-radius: 3px; }
 .tierras-quebradas ::-webkit-scrollbar-thumb:hover { background: var(--tq-teal); }
 
+.tq-etapa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+.tq-etapa-nombre { font-weight: bold; }
+.tq-etapa.resolucion .tq-etapa-nombre { color: var(--tq-gold, #c4961a); }
+.tq-etapa-boton {
+  flex: 0 0 auto;
+  width: auto;
+  font-size: 11px;
+  line-height: 18px;
+  padding: 0 6px;
+}
+.tq-declaracion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+.tq-estado {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid rgba(28,100,115,0.5);
+  border-radius: 3px;
+  background: var(--tq-input);
+}
+.tq-estado img {
+  width: 16px;
+  height: 16px;
+  border: none;
+}
+.tq-estado img[src$=".svg"] { filter: brightness(0) opacity(0.8); }
+.tq-declaracion .tq-fase {
+  flex: 0 0 3.4em;
+  height: 20px;
+  font-size: 11px;
+  padding: 0 2px;
+}
+
 .tq-tracker-pv {
   font-size: 11px;
   color: var(--tq-gold, #c4961a);
@@ -3119,10 +3164,10 @@
   background: #faf8f2;
   margin: 2px 0;
 }
-.tq-tirada-resultado.critico      { --acc: #2a7aad; }
-.tq-tirada-resultado.exito        { --acc: #1a5c6e; }
-.tq-tirada-resultado.parcial      { --acc: #4a6070; }
-.tq-tirada-resultado.fallo        { --acc: #7a1a1a; }
+.tq-tirada-resultado.critico { --acc: #2a7aad; }
+.tq-tirada-resultado.exito { --acc: #1a5c6e; }
+.tq-tirada-resultado.parcial { --acc: #4a6070; }
+.tq-tirada-resultado.fallo { --acc: #7a1a1a; }
 .tq-tirada-resultado.complicacion { --acc: #7a1a1a; }
 
 .chat-message:has(.tq-tirada-resultado) .message-header {
@@ -3151,7 +3196,7 @@
   min-height: 34px;
 }
 .tq-chat-etiqueta { flex: 1; }
-.tq-chat-badges   { display: flex; gap: 4px; }
+.tq-chat-badges { display: flex; gap: 4px; }
 .tq-chat-badge {
   background: rgba(255,255,255,0.25);
   border-radius: 3px;
@@ -3192,14 +3237,14 @@
   font-size: calc(0.85em + 2px);
   color: #444;
 }
-.tq-chat-desglose .tq-dado   { color: var(--acc); font-weight: bold; }
-.tq-chat-desglose .tq-total  { font-weight: bold; }
-.tq-chat-desglose .tq-vs     { color: #999; font-style: italic; margin: 0 2px; }
-.tq-chat-desglose .tq-dif    { color: #555; }
+.tq-chat-desglose .tq-dado { color: var(--acc); font-weight: bold; }
+.tq-chat-desglose .tq-total { font-weight: bold; }
+.tq-chat-desglose .tq-vs { color: #999; font-style: italic; margin: 0 2px; }
+.tq-chat-desglose .tq-dif { color: #555; }
 .tq-chat-desglose .tq-exitos { font-weight: bold; color: var(--acc); }
-.tq-chat-desglose .tq-sep    { color: #aaa; }
+.tq-chat-desglose .tq-sep { color: #aaa; }
 .tq-chat-desglose .tq-desglose-comp { color: #555; }
-.tq-chat-desglose .tq-desglose-min  { color: var(--acc); font-weight: bold; }
+.tq-chat-desglose .tq-desglose-min { color: var(--acc); font-weight: bold; }
 
 .tq-hechizo-desglose {
   display: flex;
@@ -3216,7 +3261,7 @@
   padding: 0 6px;
 }
 .tq-hechizo-etiq { color: #555; }
-.tq-hechizo-val  { font-weight: bold; color: var(--acc); }
+.tq-hechizo-val { font-weight: bold; color: var(--acc); }
 .tq-hechizo-vs {
   display: flex;
   align-items: center;
@@ -3305,10 +3350,10 @@
 .tq-blind-oculto { text-align: center; font-size: 20px; letter-spacing: 6px; color: #aaa; padding: 6px 0; }
 
 .tq-fortuna-actions { padding: 4px 8px 6px; border-top: 1px solid rgba(0,0,0,0.1); margin-top: 2px; }
-.tq-fortuna-repetir, .tq-fortuna-lucky, .tq-mm-fortuna, .tq-aplicar-danho, .tq-aplicar-danho-rival, .tq-mm-elegir, .tq-mm-danho-rival, .tq-aplicar-resultado, .tq-aplicar-recuperacion-pm, .tq-aplicar-rezo { width: 100%; font-size: 11px; padding: 3px 6px; cursor: pointer; border-radius: 3px; }
-.tq-fortuna-repetir, .tq-fortuna-lucky, .tq-mm-fortuna { background: rgba(180,140,20,0.12); border: 1px solid rgba(180,140,20,0.4); color: #5a4200; }
-.tq-fortuna-repetir:hover:not(:disabled), .tq-fortuna-lucky:hover:not(:disabled), .tq-mm-fortuna:hover:not(:disabled) { background: rgba(180,140,20,0.25); }
-.tq-fortuna-repetir:disabled, .tq-fortuna-lucky:disabled, .tq-mm-fortuna:disabled { opacity: 0.4; cursor: not-allowed; }
+.tq-fortuna-repetir, .tq-fortuna-lucky, .tq-mm-fortuna, .tq-mm-lucky, .tq-aplicar-danho, .tq-aplicar-danho-rival, .tq-mm-elegir, .tq-mm-danho-rival, .tq-aplicar-resultado, .tq-aplicar-recuperacion-pm, .tq-aplicar-rezo { width: 100%; font-size: 11px; padding: 3px 6px; cursor: pointer; border-radius: 3px; }
+.tq-fortuna-repetir, .tq-fortuna-lucky, .tq-mm-fortuna, .tq-mm-lucky { background: rgba(180,140,20,0.12); border: 1px solid rgba(180,140,20,0.4); color: #5a4200; }
+.tq-fortuna-repetir:hover:not(:disabled), .tq-fortuna-lucky:hover:not(:disabled), .tq-mm-fortuna:hover:not(:disabled), .tq-mm-lucky:hover:not(:disabled) { background: rgba(180,140,20,0.25); }
+.tq-fortuna-repetir:disabled, .tq-fortuna-lucky:disabled, .tq-mm-fortuna:disabled, .tq-mm-lucky:disabled { opacity: 0.4; cursor: not-allowed; }
 .tq-aplicar-danho, .tq-aplicar-danho-rival, .tq-mm-elegir, .tq-mm-danho-rival, .tq-aplicar-resultado, .tq-aplicar-recuperacion-pm, .tq-aplicar-rezo { background: rgba(42,128,144,0.18); border: 1px solid rgba(42,128,144,0.5); color: var(--tq-teal-dark); margin-top: 3px; }
 .tq-aplicar-danho:hover:not(:disabled), .tq-aplicar-danho-rival:hover:not(:disabled), .tq-mm-elegir:hover:not(:disabled), .tq-mm-danho-rival:hover:not(:disabled), .tq-aplicar-resultado:hover:not(:disabled), .tq-aplicar-recuperacion-pm:hover:not(:disabled), .tq-aplicar-rezo:hover:not(:disabled) { background: rgba(42,128,144,0.30); }
 .tq-aplicar-danho:disabled, .tq-aplicar-danho-rival:disabled, .tq-mm-elegir:disabled, .tq-mm-danho-rival:disabled, .tq-aplicar-resultado:disabled, .tq-aplicar-recuperacion-pm:disabled, .tq-aplicar-rezo:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -3362,9 +3407,9 @@
   align-items: center;
 }
 .tq-lesion-msg .tq-roll-num { font-size: 1.15em; font-weight: bold; }
-.tq-lesion-titulo  { font-weight: bold; padding: 5px 8px 0; font-size: 0.95em; }
-.tq-lesion-tipo    { font-style: italic; font-size: 0.85em; color: #666; }
-.tq-lesion-efecto  { padding: 3px 8px 6px; font-size: 0.9em; color: #333; }
+.tq-lesion-titulo { font-weight: bold; padding: 5px 8px 0; font-size: 0.95em; }
+.tq-lesion-tipo { font-style: italic; font-size: 0.85em; color: #666; }
+.tq-lesion-efecto { padding: 3px 8px 6px; font-size: 0.9em; color: #333; }
 
 [id^="RollTableSheet"],
 .roll-table-sheet {
@@ -4082,7 +4127,7 @@
 }
 
 .cc-tirar-aleatorio:hover { background: var(--tq-teal-dark); }
-.cc-tirar-de-nuevo   { background: var(--tq-parchment); color: var(--tq-teal-dark); }
+.cc-tirar-de-nuevo { background: var(--tq-parchment); color: var(--tq-teal-dark); }
 .cc-tirar-de-nuevo:hover { background: rgba(28,100,115,0.1); }
 
 .cc-aleatorio-grid .cc-aleatorio-select {
@@ -4123,8 +4168,8 @@
 }
 
 .cc-aleatorio-red-label { color: var(--tq-text); width: 70px; flex-shrink: 0; }
-.cc-aleatorio-red-base  { color: var(--tq-text-dim); width: 20px; text-align: center; }
-.cc-aleatorio-red-mod   { color: var(--tq-red-dmg); font-weight: bold; width: 24px; text-align: center; }
+.cc-aleatorio-red-base { color: var(--tq-text-dim); width: 20px; text-align: center; }
+.cc-aleatorio-red-mod { color: var(--tq-red-dmg); font-weight: bold; width: 24px; text-align: center; }
 .cc-aleatorio-red-arrow { color: var(--tq-text-dim); }
 .cc-aleatorio-red-final { color: var(--tq-teal-dark); font-weight: bold; font-size: 15px; }
 
@@ -4349,6 +4394,21 @@
   margin-left: 4px;
 }
 
+.cc-eleccion-fila .cc-arma-select { flex: 0 0 150px; width: 150px; }
+
+.application.dialog .form-footer button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cc-eleccion-estado {
+  margin: 8px 0 0;
+  font-size: 11px;
+  font-weight: bold;
+  color: #a01010;
+}
+.cc-eleccion-estado.completo { color: var(--tq-teal); }
+
 .cc-arma-select {
   font-size: 12px;
   padding: 3px 6px;
@@ -4393,9 +4453,9 @@
 .ventaja-especialidad-select, .rasgo-afinidad-select, .rasgo-blanco-select { width: 100%; margin: 6px 0 4px; font-size: 13px; }
 .ventaja-card.disabled { opacity: 0.4; cursor: not-allowed; }
 
-.ventaja-card.desventaja                      { border-color: rgba(160,60,40,0.25); }
+.ventaja-card.desventaja { border-color: rgba(160,60,40,0.25); }
 .ventaja-card.desventaja:hover:not(.disabled) { border-color: rgba(160,60,40,0.5); background: rgba(160,60,40,0.05); }
-.ventaja-card.desventaja.selected             { border: 4px solid rgba(160,60,40,0.7); background: rgba(160,60,40,0.08); }
+.ventaja-card.desventaja.selected { border: 4px solid rgba(160,60,40,0.7); background: rgba(160,60,40,0.08); }
 .ventaja-card.desventaja.selected .ventaja-efecto { display: block; -webkit-line-clamp: unset; overflow: visible; }
 
 .ventaja-card.de-profesion { border: 2px solid var(--tq-teal); background: rgba(28,100,115,0.05); cursor: default; }
@@ -4417,9 +4477,9 @@
   color: var(--tq-text);
 }
 
-.ventaja-pp         { font-size: 13px; font-weight: bold; white-space: nowrap; }
-.ventaja-pp.coste   { color: #a03c28; }
-.ventaja-pp.bonus   { color: #2a7a3a; }
+.ventaja-pp { font-size: 13px; font-weight: bold; white-space: nowrap; }
+.ventaja-pp.coste { color: #a03c28; }
+.ventaja-pp.bonus { color: #2a7a3a; }
 
 .rasgo-cantidad { font-size: 12px; font-weight: bold; color: #5a3a8a; margin-left: 4px; }
 .rasgo-menos { font-size: 11px; line-height: 1; padding: 1px 5px; margin-left: 4px; cursor: pointer; background: #c9392a; color: #fff; border: none; border-radius: 3px; }
@@ -4690,7 +4750,7 @@
 }
 .cc-magia-tipo-label { font-weight: bold; font-size: 13px; color: var(--tq-teal-dark); }
 .cc-magia-tipo-coste { font-size: 12px; color: var(--tq-text-dim); }
-.cc-magia-tipo-desc  { font-size: 11px; color: var(--tq-text-dim); line-height: 1.4; }
+.cc-magia-tipo-desc { font-size: 11px; color: var(--tq-text-dim); line-height: 1.4; }
 
 .cc-magia-hechizos-header,
 .cc-magia-hab-header {
@@ -4803,9 +4863,11 @@
 .cc-magia-hab-fila:hover { background: rgba(28,100,115,0.04); }
 
 .cc-magia-hab-nombre { flex: 1; font-size: 14px; color: var(--tq-text); }
-.cc-magia-hab-total  { font-size: 16px; font-weight: bold; color: var(--tq-teal-dark); min-width: 28px; text-align: center; }
+.cc-magia-hab-total { font-size: 16px; font-weight: bold; color: var(--tq-teal-dark); min-width: 28px; text-align: center; }
 .cc-magia-hab-total.tiene-libre { color: var(--tq-gold, #a07020); }
-.cc-magia-hab-base   { font-size: 12px; color: var(--tq-text-dim); min-width: 52px; text-align: right; }
+.cc-magia-hab-base { font-size: 12px; color: var(--tq-text-dim); min-width: 52px; text-align: right; }
+
+.cc-magia-hab-base.con-profesion { font-weight: bold; color: var(--tq-teal); }
 
 .cc-magia-hab-controles { display: flex; align-items: center; gap: 4px; }
 .cc-magia-btn {
@@ -4847,8 +4909,8 @@
   border-radius: 4px;
   border: 1px solid rgba(28,100,115,0.12);
 }
-.cc-magia-rec-label  { font-size: 11px; color: var(--tq-text-dim); flex: 1; }
-.cc-magia-rec-valor  { font-size: 20px; font-weight: bold; color: var(--tq-teal-dark); line-height: 1; }
+.cc-magia-rec-label { font-size: 11px; color: var(--tq-text-dim); flex: 1; }
+.cc-magia-rec-valor { font-size: 20px; font-weight: bold; color: var(--tq-teal-dark); line-height: 1; }
 .cc-magia-rec-formula { font-size: 10px; color: var(--tq-text-dim); }
 
 .cc-footer {
@@ -5035,6 +5097,29 @@
 
 #combat .combatant-control:hover {
   color: var(--tq-teal-dark) !important;
+}
+
+#combat .combatant-control[data-action="toggleHidden"],
+#combat .combatant-control[data-action="toggleDefeated"] {
+  color: rgba(28,100,115,0.35) !important;
+}
+#combat .combatant-control[data-action="toggleHidden"].active,
+#combat .combatant-control[data-action="toggleDefeated"].active {
+  color: var(--tq-teal-dark) !important;
+}
+#combat .combatant-control[data-action="toggleHidden"]:not(.active):hover,
+#combat .combatant-control[data-action="toggleDefeated"]:not(.active):hover {
+  color: var(--tq-teal) !important;
+}
+
+#combat .token-initiative button.roll {
+  background: var(--tq-teal) !important;
+  -webkit-mask: var(--initiative-icon) no-repeat center / 60%;
+  mask: var(--initiative-icon) no-repeat center / 60%;
+  filter: none !important;
+}
+#combat .token-initiative button.roll:hover {
+  background: var(--tq-teal-dark) !important;
 }
 
 #combat .encounter-controls button,
@@ -5564,13 +5649,20 @@ li.chat-message .message-delete:hover {
   white-space: nowrap;
 }
 
-#tooltip.tq-hab-tooltip {
+#tooltip.tq-hab-tooltip,
+#tooltip.tq-fase-tooltip {
   font-size: 11px;
   background: var(--tq-parchment);
   color: var(--tq-text);
   border: 1px solid var(--tq-teal);
   font-family: var(--tq-font);
 }
+
+#tooltip.tq-fase-tooltip {
+  text-align: left;
+  max-width: 320px;
+}
+#tooltip.tq-fase-tooltip strong { color: var(--tq-teal-dark); }
 
 .lealtad-fondo {
   position: absolute;
@@ -5637,7 +5729,7 @@ li.chat-message .message-delete:hover {
   margin-top: 8px;
 }
 
-.tq-tablas-btn {
+.tq-tablas-btn, .tq-mm-tablas {
   background: var(--tq-teal);
   color: #fff;
   border: 1px solid var(--tq-teal-dark);
@@ -5648,11 +5740,11 @@ li.chat-message .message-delete:hover {
   transition: background 0.15s;
 }
 
-.tq-tablas-btn:hover:not(:disabled) {
+.tq-tablas-btn:hover:not(:disabled), .tq-mm-tablas:hover:not(:disabled) {
   background: var(--tq-teal-dark);
 }
 
-.tq-tablas-btn:disabled {
+.tq-tablas-btn:disabled, .tq-mm-tablas:disabled {
   opacity: 0.5;
   cursor: default;
 }
@@ -6248,7 +6340,6 @@ li.chat-message .message-delete:hover {
   grid-column: 1 / -1;
 }
 
-/* Radio buttons estilo tq-circulo */
 .tq-radio-circulo {
   display: flex;
   gap: 16px;
@@ -6270,7 +6361,6 @@ li.chat-message .message-delete:hover {
   flex-shrink: 0;
 }
 
-/* Creadores wizard */
 .tq-creator-wrap {
   display: flex;
   flex-direction: column;

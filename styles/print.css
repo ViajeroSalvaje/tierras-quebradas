@@ -1,16 +1,14 @@
-/* === TIERRAS QUEBRADAS — PRINT SHEET === */
-
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --teal:    #1C6473;
-  --teal-d:  rgba(28,100,115,0.10);
+  --teal: #1C6473;
+  --teal-d: rgba(28,100,115,0.10);
   --teal-bd: rgba(28,100,115,0.22);
-  --ground:  #FEFCF7;
-  --text:    #1A1008;
-  --label:   #5C4838;
-  --muted:   #9A8474;
-  --danger:  #7A1515;
+  --ground: #FEFCF7;
+  --text: #1A1008;
+  --label: #5C4838;
+  --muted: #9A8474;
+  --danger: #7A1515;
 }
 
 body {
@@ -40,7 +38,6 @@ body {
 }
 .print-btn:hover { background: #1e7283; }
 
-/* A4 page */
 .sheet {
   width: 210mm;
   min-height: 287mm;
@@ -53,13 +50,11 @@ body {
   font-size: 9.5px;
 }
 
-/* Header */
 .hdr { display: flex; align-items: baseline; gap: 8px; padding-bottom: 4px; border-bottom: 2px solid var(--teal); flex-wrap: wrap; }
 .pnj-name { font-family: 'Cinzel', serif; font-size: 18px; font-weight: 700; line-height: 1; flex: 1; }
 .pnj-meta { font-size: 9.5px; color: var(--label); white-space: nowrap; }
 .pnj-meta strong { color: var(--teal); font-weight: 600; }
 
-/* Section label */
 .mlabel {
   font-family: 'Cinzel', serif;
   font-size: 6px;
@@ -70,7 +65,6 @@ body {
   margin-bottom: 2px;
 }
 
-/* Stats strip */
 .stats { display: flex; gap: 8px; align-items: flex-start; padding-bottom: 4px; border-bottom: 1px solid var(--teal-bd); }
 
 .caract-strip { display: flex; gap: 4px; flex-shrink: 0; }
@@ -104,11 +98,9 @@ body {
 .estado { font-size: 6.5px; border: 1px solid var(--teal-bd); padding: 1px 3px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .estado.on { background: var(--teal); color: #fff; border-color: var(--teal); }
 
-/* Body two columns */
 .body { display: grid; grid-template-columns: 80mm 1fr; gap: 8px; flex: 1; }
 .col { display: flex; flex-direction: column; gap: 4px; }
 
-/* Habilidades */
 .hab-grid { display: grid; grid-template-columns: 1fr auto; gap: 0; }
 .hrow { display: contents; }
 .hrow > span { padding: 1px 3px; border-bottom: 1px solid var(--teal-d); font-size: 10px; display: flex; align-items: center; }
@@ -116,7 +108,6 @@ body {
 .hrow > span:last-child { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--teal); justify-content: flex-end; min-width: 20px; }
 .hab-nota { font-size: 7.5px; color: var(--muted); margin-top: 2px; }
 
-/* Tables */
 table { width: 100%; border-collapse: collapse; font-size: 9px; font-variant-numeric: tabular-nums; }
 thead th { background: var(--teal); color: #fff; font-family: 'Source Sans 3', sans-serif; font-size: 6.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; padding: 1.5px 3px; text-align: left; }
 tbody tr { border-bottom: 1px solid var(--teal-d); }
@@ -125,29 +116,24 @@ td { padding: 1.5px 3px; }
 td.c { text-align: center; }
 .herida-blank { height: 13px; background: none !important; border-bottom: 1px dotted var(--teal-bd) !important; }
 
-/* PM/ESP */
 .pm-esp-row { display: flex; gap: 10px; align-items: center; padding: 2px 0; border-top: 1px solid var(--teal-d); border-bottom: 1px solid var(--teal-d); }
 .pm-item { display: flex; align-items: center; gap: 4px; }
 .pm-lbl { font-size: 7.5px; font-weight: 600; color: var(--label); text-transform: uppercase; letter-spacing: 0.07em; }
 .pm-val { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
 .pm-max { font-size: 9px; color: var(--muted); }
 
-/* Items list (rasgos, ventajas, objetos...) */
 .items-list { display: flex; flex-direction: column; }
 .item-row { display: flex; align-items: center; gap: 4px; padding: 1px 3px; border-bottom: 1px solid var(--teal-d); font-size: 9.5px; }
 .item-row:nth-child(even) { background: var(--teal-d); }
 .item-detail { font-size: 8.5px; color: var(--muted); margin-left: auto; white-space: nowrap; }
 .item-name { font-weight: 600; }
 
-/* Hechizos */
 .hech-nombre { font-weight: 600; }
 .hech-meta { font-size: 8px; color: var(--muted); }
 .badge { display: inline-block; background: var(--teal-d); border: 1px solid var(--teal-bd); padding: 0 2px; font-size: 7px; }
 
-/* Notas */
 .notas { font-size: 8.5px; color: var(--label); line-height: 1.45; border-left: 2px solid var(--teal-bd); padding-left: 5px; font-style: italic; }
 
-/* Print */
 @media print {
   body { background: white; padding: 0; }
   .print-btn { display: none; }
