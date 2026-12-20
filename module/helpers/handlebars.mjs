@@ -17,14 +17,12 @@ export function registerHandlebarsHelpers() {
     if (!habilidad || !bases) return 0;
     const base = bases[habilidad.base]?.valor ?? 0;
     const nivel = habilidad.nivel ?? 0;
-    return base + nivel + (habilidad.puntosFijos ?? 0);
+    return base + nivel;
   });
 
   Handlebars.registerHelper("tq-base-abrev", function (base) {
-    const map = {
-      agilidad: "AGI", comunicacion: "COM", cultura: "CUL", hechiceria: "HEC", percepcion: "PER", tecnica: "TEC", vigor: "VIG"
-    };
-    return map[base] ?? (base ?? "").substring(0, 3).toUpperCase();
+    const clave = `TQ.Bases.Abrev.${base}`;
+    return game.i18n.has(clave) ? game.i18n.localize(clave) : (base ?? "").substring(0, 3).toUpperCase();
   });
 
   Handlebars.registerHelper("tq-eq", function (a, b) {
@@ -68,7 +66,6 @@ export function registerHandlebarsHelpers() {
     });
   }
 
-  // Crea un array literal: {{#each (array "a" "b" "c")}}
   if (!Handlebars.helpers["array"]) {
     Handlebars.registerHelper("array", function (...args) {
       args.pop();

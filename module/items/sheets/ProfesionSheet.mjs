@@ -2,19 +2,9 @@ import { HABILIDADES_OPCIONES } from "../../helpers/habilidades.mjs";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
 
-const VERBOS_PROF = [
-  { clave: "aumentar", label: "Verbo: Aumentar" }, { clave: "conocer", label: "Verbo: Conocer" },
-  { clave: "disminuir", label: "Verbo: Disminuir" }, { clave: "dirigir", label: "Verbo: Dirigir" },
-  { clave: "inhibir", label: "Verbo: Inhibir" }, { clave: "invocar", label: "Verbo: Invocar" },
-  { clave: "modificar", label: "Verbo: Modificar" }, { clave: "transformar", label: "Verbo: Transformar" }
-];
-const ESFERAS_PROF = [
-  { clave: "agua", label: "Esfera: Agua" }, { clave: "aire", label: "Esfera: Aire" },
-  { clave: "caos", label: "Esfera: Caos" }, { clave: "cuerpo", label: "Esfera: Cuerpo" },
-  { clave: "espiritu", label: "Esfera: Espíritu" }, { clave: "fuego", label: "Esfera: Fuego" },
-  { clave: "ley", label: "Esfera: Ley" }, { clave: "mente", label: "Esfera: Mente" },
-  { clave: "planta", label: "Esfera: Planta" }, { clave: "tierra", label: "Esfera: Tierra" }
-];
+const VERBOS_PROF = ["aumentar", "conocer", "disminuir", "dirigir", "inhibir", "invocar", "modificar", "transformar"];
+const ESFERAS_PROF = ["agua", "aire", "caos", "cuerpo", "espiritu", "fuego", "ley", "mente", "planta", "tierra"];
+const opcionMagica = tipo => clave => ({ clave, label: game.i18n.format(`TQ.Profesion.${tipo}Opcion`, { nombre: game.i18n.localize(`TQ.Hechiceria.${clave}`) }) });
 
 export class ProfesionSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   static DEFAULT_OPTIONS = {
@@ -42,7 +32,7 @@ export class ProfesionSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     return {
       item: this.item, system: this.item.system,
       habilidades: (this.item.system.habilidades ?? []).map((h, i) => {
-        const todasOpciones = [...HABILIDADES_OPCIONES, ...VERBOS_PROF, ...ESFERAS_PROF];
+        const todasOpciones = [...HABILIDADES_OPCIONES, ...VERBOS_PROF.map(opcionMagica("Verbo")), ...ESFERAS_PROF.map(opcionMagica("Esfera"))];
         return {
           ...h, index: i,
           opciones: todasOpciones.map(op => ({ ...op, selected: op.clave === h.clave })),
@@ -171,7 +161,7 @@ export class ProfesionSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     });
 
     el.querySelector(".prof-esp-add")?.addEventListener("click", async () => {
-      const lista = [...(this.item.system.especializaciones ?? []), { nombre: "Nueva especialización", habilidades: [] }];
+      const lista = [...(this.item.system.especializaciones ?? []), { nombre: game.i18n.localize("TQ.Nuevo.especializacion"), habilidades: [] }];
       await this.item.update({ "system.especializaciones": lista });
     });
     el.querySelectorAll(".prof-esp-del").forEach(btn => {

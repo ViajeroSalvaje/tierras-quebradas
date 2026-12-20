@@ -3,7 +3,7 @@ import { TQRoll } from "../rolls/TQRoll.mjs";
 export class ModoTrey {
   static ZONA_ID = "tq-modo-trey-zona";
   static COLORES = { d6: "#c0392b", d8: "#2980b9", d10: "#27ae60" };
-  static ICONOS  = { d6: "fa-dice-d6", d8: "fa-dice-d8", d10: "fa-dice-d10" };
+  static ICONOS = { d6: "fa-dice-d6", d8: "fa-dice-d8", d10: "fa-dice-d10" };
 
   static activar() {
     this._crearZona();
@@ -30,7 +30,7 @@ export class ModoTrey {
     ].join(";");
     const label = document.createElement("div");
     label.style.cssText = "position:absolute;top:6px;left:50%;transform:translateX(-50%);font-size:10px;color:rgba(255,200,80,0.45);letter-spacing:2px;text-transform:uppercase;white-space:nowrap;";
-    label.textContent = "zona trey";
+    label.textContent = game.i18n.localize("TQ.ModoTrey.Zona");
     zona.appendChild(label);
     document.body.appendChild(zona);
   }
@@ -40,8 +40,8 @@ export class ModoTrey {
 
     const roll = await new Roll("1d6 + 1d8 + 1d10").evaluate();
     const valores = {
-      d6:  roll.dice.find(t => t.faces === 6)?.results[0]?.result  ?? 0,
-      d8:  roll.dice.find(t => t.faces === 8)?.results[0]?.result  ?? 0,
+      d6: roll.dice.find(t => t.faces === 6)?.results[0]?.result ?? 0,
+      d8: roll.dice.find(t => t.faces === 8)?.results[0]?.result ?? 0,
       d10: roll.dice.find(t => t.faces === 10)?.results[0]?.result ?? 0
     };
 
@@ -60,8 +60,8 @@ export class ModoTrey {
 
   static _generarPosiciones() {
     const MARGEN = 32;
-    const anchoZona = window.innerWidth  * 0.20;
-    const altoZona  = window.innerHeight * 0.50;
+    const anchoZona = window.innerWidth * 0.20;
+    const altoZona = window.innerHeight * 0.50;
     const poss = {};
     const usadas = [];
 
@@ -69,7 +69,7 @@ export class ModoTrey {
       let x, y, tries = 0;
       do {
         x = MARGEN + Math.random() * (anchoZona - MARGEN * 2);
-        y = MARGEN + Math.random() * (altoZona  - MARGEN * 2);
+        y = MARGEN + Math.random() * (altoZona - MARGEN * 2);
         tries++;
       } while (tries < 30 && usadas.some(p => Math.hypot(p.x - x, p.y - y) < 55));
       poss[dado] = { x, y };
@@ -102,7 +102,7 @@ export class ModoTrey {
         `<span style="position:absolute;font-size:20px;font-weight:bold;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,0.9);">${valores[dado]}</span>` +
         `</span>`;
       el.style.left = `${pos.x - 24}px`;
-      el.style.top  = `${pos.y - 24}px`;
+      el.style.top = `${pos.y - 24}px`;
     }
   }
 
@@ -119,14 +119,14 @@ export class ModoTrey {
       `<div style="display:flex;align-items:center;gap:6px;font-size:12px;margin:2px 0;"><i class="fas ${icono}"></i><span><strong>${etq}:</strong> ${d.toUpperCase()} — ${valores[d]}</span></div>`;
 
     const content = `<div class="tq-result-card">
-      <p style="text-align:center;font-weight:bold;margin:0 0 6px;">Modo Trey</p>
+      <p style="text-align:center;font-weight:bold;margin:0 0 6px;">${game.i18n.localize("TQ.ModoTrey.Titulo")}</p>
       <hr>
       <div style="margin:6px 0;">${filas}</div>
       <hr>
       <div style="margin:6px 0;">
-        ${posRow("fa-arrow-up",   "Más arriba",      masArriba)}
-        ${posRow("fa-minus",      "Distancia media", enMedio)}
-        ${posRow("fa-arrow-down", "Más abajo",       masAbajo)}
+        ${posRow("fa-arrow-up", game.i18n.localize("TQ.ModoTrey.MasArriba"), masArriba)}
+        ${posRow("fa-minus", game.i18n.localize("TQ.ModoTrey.Media"), enMedio)}
+        ${posRow("fa-arrow-down", game.i18n.localize("TQ.ModoTrey.MasAbajo"), masAbajo)}
       </div>
     </div>`;
 

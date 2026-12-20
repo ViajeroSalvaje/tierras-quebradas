@@ -6,7 +6,7 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     classes: ["tierras-quebradas", "tq-creator"],
     position: { width: 560, height: 620 },
-    window: { title: "Asistente de Demonología", resizable: true },
+    window: { title: "TQ.DemonioAsistente.Titulo", resizable: true },
     form: { submitOnChange: false, closeOnSubmit: false }
   };
 
@@ -81,7 +81,7 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
     const e = this._estado;
     if (e.modoOrigen === "conocido") return e.demonio;
     if (e.modoOrigen === "descubrir" && e.nuevo.invencionExito && e.nuevo.esp > 0)
-      return { nombre: e.nuevo.nombre || "Nuevo demonio", espiritu: e.nuevo.esp };
+      return { nombre: e.nuevo.nombre || game.i18n.localize("TQ.DemonioAsistente.NuevoNombre"), espiritu: e.nuevo.esp };
     return null;
   }
 
@@ -121,11 +121,7 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       .map(a => ({ id: a.id, name: a.name, espiritu: a.system.caracteristicas?.espiritu?.valor ?? 0 }))
       .sort((a, b) => a.name.localeCompare(b.name, "es"));
 
-    const pasos = [
-      { num: 1, label: "Hechicero" }, { num: 2, label: "Demonio" },
-      { num: 3, label: "Ritual" }, { num: 4, label: "Objeto" },
-      { num: 5, label: "Poderes" }, { num: 6, label: "Resumen" }
-    ].map(p => ({ ...p, activo: p.num === this._paso, completado: p.num < this._paso }));
+    const pasos = [1, 2, 3, 4, 5, 6].map(num => ({ num, label: game.i18n.localize(`TQ.DemonioAsistente.Paso.${num}`), activo: num === this._paso, completado: num < this._paso }));
 
     const demonio = this._demonioEfectivo();
     const vmPresupuesto = demonio?.espiritu ?? 0;
@@ -159,25 +155,25 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       const sys = sourceItem ? foundry.utils.deepClone(sourceItem.system) : {};
       const campos = [];
       if (targetType === "arma") {
-        campos.push({ label: "Daño", valor: p.bonoDanho ? `${sys.danoArma ?? 0}+${p.bonoDanho}` : (sys.danoArma ?? 0) });
-        if (sys.tipoDanho) campos.push({ label: "Tipo de daño", valor: sys.tipoDanho });
-        if (sys.habilidad) campos.push({ label: "Habilidad", valor: game.i18n.localize(`TQ.Habilidades.${sys.habilidad}`) || sys.habilidad });
-        if (p.bonoHabilidad) campos.push({ label: "Bono habilidad", valor: `+${p.bonoHabilidad}${p.bonoHabilidadClave ? ` (${p.bonoHabilidadClave})` : ""}` });
+        campos.push({ label: game.i18n.localize("TQ.General.Dano"), valor: p.bonoDanho ? `${sys.danoArma ?? 0}+${p.bonoDanho}` : (sys.danoArma ?? 0) });
+        if (sys.tipoDanho) campos.push({ label: game.i18n.localize("TQ.Arma.TipoDano"), valor: sys.tipoDanho });
+        if (sys.habilidad) campos.push({ label: game.i18n.localize("TQ.General.Habilidad"), valor: game.i18n.localize(`TQ.Habilidades.${sys.habilidad}`) || sys.habilidad });
+        if (p.bonoHabilidad) campos.push({ label: game.i18n.localize("TQ.DemonioAsistente.BonoHabilidad"), valor: `+${p.bonoHabilidad}${p.bonoHabilidadClave ? ` (${p.bonoHabilidadClave})` : ""}` });
         const baseProt = sys.tieneProteccion ? (sys.proteccionValor ?? 0) : 0;
         const protFinal = baseProt + (p.proteccion || 0);
-        if (protFinal > 0) campos.push({ label: "Protección", valor: protFinal });
+        if (protFinal > 0) campos.push({ label: game.i18n.localize("TQ.General.Proteccion"), valor: protFinal });
       } else if (targetType === "armadura") {
-        campos.push({ label: "Protección", valor: (sys.proteccion ?? 0) + (p.proteccion || 0) });
-        if (sys.tipo) campos.push({ label: "Tipo", valor: sys.tipo });
-        if (p.bonoHabilidad) campos.push({ label: "Bono habilidad", valor: `+${p.bonoHabilidad}${p.bonoHabilidadClave ? ` (${p.bonoHabilidadClave})` : ""}` });
+        campos.push({ label: game.i18n.localize("TQ.General.Proteccion"), valor: (sys.proteccion ?? 0) + (p.proteccion || 0) });
+        if (sys.tipo) campos.push({ label: game.i18n.localize("TQ.General.Tipo"), valor: sys.tipo });
+        if (p.bonoHabilidad) campos.push({ label: game.i18n.localize("TQ.DemonioAsistente.BonoHabilidad"), valor: `+${p.bonoHabilidad}${p.bonoHabilidadClave ? ` (${p.bonoHabilidadClave})` : ""}` });
       } else {
-        if (p.bonoHabilidad) campos.push({ label: "Bono habilidad", valor: `+${p.bonoHabilidad}${p.bonoHabilidadClave ? ` (${p.bonoHabilidadClave})` : ""}` });
+        if (p.bonoHabilidad) campos.push({ label: game.i18n.localize("TQ.DemonioAsistente.BonoHabilidad"), valor: `+${p.bonoHabilidad}${p.bonoHabilidadClave ? ` (${p.bonoHabilidadClave})` : ""}` });
       }
       const flags = [
-        p.danhoMagico && "Daño mágico", p.danhoEspiritual && "Daño espiritual",
-        p.vampiro && "Vampiro", p.irrompible && "Irrompible",
-        p.salvaguardaFuego && "Salvaguarda fuego", p.salvaguardaArmas && "Salvaguarda armas",
-        p.pmPropios && "PM propios"
+        p.danhoMagico && game.i18n.localize("TQ.ObjetoMagico.DanhoMagico"), p.danhoEspiritual && game.i18n.localize("TQ.ObjetoMagico.DanhoEspiritual"),
+        p.vampiro && game.i18n.localize("TQ.ObjetoMagico.Vampiro"), p.irrompible && game.i18n.localize("TQ.ObjetoMagico.Irrompible"),
+        p.salvaguardaFuego && game.i18n.localize("TQ.DemonioAsistente.SalvaguardaFuego"), p.salvaguardaArmas && game.i18n.localize("TQ.DemonioAsistente.SalvaguardaArmas"),
+        p.pmPropios && game.i18n.localize("TQ.DemonioAsistente.PMPropios")
       ].filter(Boolean);
       objetoResumen = { nombre: e.objeto.nombreFinal || e.objeto.nombre, tipo: targetType, campos, flags, conjuros: p.conjuros };
     }
@@ -193,7 +189,7 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       vmPresupuestoNuevo, vmGastadoNuevo, vmNuevoRestante: vmPresupuestoNuevo - vmGastadoNuevo,
       habPresupuesto, habGastado, habRestante: habPresupuesto - habGastado,
       difInvocacion: demonio?.espiritu ?? 0,
-      vinculoStr: e.tipoVinculo === "convocacion" ? "Convocación (alianza voluntaria)" : "Invocación (vínculo forzado)",
+      vinculoStr: e.tipoVinculo === "convocacion" ? game.i18n.localize("TQ.DemonioAsistente.VinculoConvocacion") : game.i18n.localize("TQ.DemonioAsistente.VinculoInvocacion"),
       subPaso2: this._subPaso2,
       subPaso2_1: this._subPaso2 === 1, subPaso2_2: this._subPaso2 === 2,
       subPaso2_3: this._subPaso2 === 3, subPaso2_4: this._subPaso2 === 4,
@@ -255,15 +251,15 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this._paso === 1) {
       this._guardarPaso1(el);
       const ok = this._estado.hechiceroId || (this._estado.hechiceroNombreManual && this._estado.hechiceroEspirituManual > 0);
-      if (!ok) { ui.notifications.warn("Selecciona un hechicero o introduce su nombre y Espíritu."); return false; }
+      if (!ok) { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.FaltaHechicero")); return false; }
     }
     if (this._paso === 2) {
       if (this._estado.modoOrigen === "conocido") {
-        if (!this._estado.demonio) { ui.notifications.warn("Arrastra un demonio al área de soltar antes de continuar."); return false; }
+        if (!this._estado.demonio) { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.FaltaDemonio")); return false; }
       } else {
         const n = this._estado.nuevo;
-        if (this._subPaso2 === 1 && !n.invencionExito) { ui.notifications.warn("La tirada de invención debe ser exitosa para continuar."); return false; }
-        if (this._subPaso2 === 2 && !n.esp) { ui.notifications.warn("Tira el Espíritu del demonio antes de continuar."); return false; }
+        if (this._subPaso2 === 1 && !n.invencionExito) { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.InvencionFallida")); return false; }
+        if (this._subPaso2 === 2 && !n.esp) { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.FaltaEspiritu")); return false; }
         if (this._subPaso2 < 4) {
           this._guardarNuevoNombre(el);
           this._subPaso2++;
@@ -271,13 +267,13 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
           return false;
         }
         this._guardarNuevoNombre(el);
-        if (!n.nombre) { ui.notifications.warn("Introduce un nombre para el demonio."); return false; }
+        if (!n.nombre) { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.FaltaNombre")); return false; }
       }
     }
     if (this._paso === 3) {
       this._guardarPaso3(el);
       if (this._estado.tipoVinculo === "invocacion") {
-        if (!this._estado.resultadoHechicero) { ui.notifications.warn("Realiza la tirada o introduce el resultado manualmente."); return false; }
+        if (!this._estado.resultadoHechicero) { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.FaltaTirada")); return false; }
         const dif = this._demonioEfectivo()?.espiritu ?? 0;
         this._estado.vinculoExitoso = this._estado.resultadoHechicero >= dif;
       } else {
@@ -285,7 +281,7 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       }
     }
     if (this._paso === 4) {
-      if (!this._estado.objeto) { ui.notifications.warn("Arrastra un objeto mundano antes de continuar."); return false; }
+      if (!this._estado.objeto) { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.FaltaObjeto")); return false; }
     }
     return true;
   }
@@ -352,7 +348,7 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       try { data = JSON.parse(ev.dataTransfer.getData("text/plain")); } catch { return; }
       if (data.type !== "Actor") return;
       const actor = await fromUuid(data.uuid);
-      if (!actor || actor.type !== "demonio") { ui.notifications.warn("Suelta un actor de tipo demonio."); return; }
+      if (!actor || actor.type !== "demonio") { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.SoloDemonio")); return; }
       this._estado.demonio = { nombre: actor.name, espiritu: actor.system.caracteristicas?.espiritu?.valor ?? 0, actorId: actor.id };
       this.render();
     });
@@ -375,7 +371,7 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       const valorTirada = base > 0
         ? base + Math.min(bonusInvocar, bonusCaos)
         : this._estado.hechiceroEspiritu;
-      const res = await TQRoll.dialogoTirada("Invocar Caos — Invención demoníaca", valorTirada, {
+      const res = await TQRoll.dialogoTirada(game.i18n.localize("TQ.DemonioAsistente.TiradaInvencion"), valorTirada, {
         dificultadForzada: difTirada,
         actor
       });
@@ -388,23 +384,23 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
     const tirarStat = async (formula, campo) => {
       const r = new Roll(formula);
       await r.evaluate();
-      r.toMessage({ flavor: `${campo} del demonio` });
+      r.toMessage({ flavor: game.i18n.format("TQ.DemonioAsistente.TiradaStat", { stat: game.i18n.localize(campo) }) });
       return r.total;
     };
     const dado = this._dadoPorDificultad(this._estado.nuevo.dificultad);
-    el.querySelector(".tirar-esp")?.addEventListener("click", async () => { this._estado.nuevo.esp = await tirarStat(dado, "ESP"); this.render(); });
-    el.querySelector(".tirar-cue")?.addEventListener("click", async () => { this._estado.nuevo.cue = await tirarStat(dado, "CUE"); this.render(); });
-    el.querySelector(".tirar-men")?.addEventListener("click", async () => { this._estado.nuevo.men = await tirarStat(dado, "MEN"); this.render(); });
+    el.querySelector(".tirar-esp")?.addEventListener("click", async () => { this._estado.nuevo.esp = await tirarStat(dado, "TQ.Abrev.espiritu"); this.render(); });
+    el.querySelector(".tirar-cue")?.addEventListener("click", async () => { this._estado.nuevo.cue = await tirarStat(dado, "TQ.Abrev.cuerpo"); this.render(); });
+    el.querySelector(".tirar-men")?.addEventListener("click", async () => { this._estado.nuevo.men = await tirarStat(dado, "TQ.Abrev.mente"); this.render(); });
     el.querySelector(".tirar-tam")?.addEventListener("click", async () => {
       const r = new Roll("1d6-1d6");
       await r.evaluate();
-      r.toMessage({ flavor: "TAM del demonio" });
+      r.toMessage({ flavor: game.i18n.format("TQ.DemonioAsistente.TiradaStat", { stat: game.i18n.localize("TQ.Abrev.tamano") }) });
       this._estado.nuevo.tam = Math.min(r.total, this._estado.nuevo.cue - 1);
       this.render();
     });
     el.querySelector(".tirar-armadura")?.addEventListener("click", async () => {
       const formula = this._estado.nuevo.armaduraTipo === "dura" ? "1d3-1" : "1d6-1";
-      this._estado.nuevo.armaduraValor = await tirarStat(formula, "Armadura");
+      this._estado.nuevo.armaduraValor = await tirarStat(formula, "TQ.Item.Types.armadura");
       this.render();
     });
 
@@ -422,7 +418,7 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       try { data = JSON.parse(ev.dataTransfer.getData("text/plain")); } catch { return; }
       if (data.type !== "Item") return;
       const item = await fromUuid(data.uuid);
-      if (!item || item.type !== "habilidad") { ui.notifications.warn("Suelta un item de tipo Habilidad."); return; }
+      if (!item || item.type !== "habilidad") { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.SoloHabilidad")); return; }
       this._estado.nuevo.habilidades.push({ nombre: item.name, puntos: 1 });
       this.render();
     });
@@ -471,7 +467,7 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
     });
 
     el.querySelector(".poder-add-manual")?.addEventListener("click", async () => {
-      const item = await Item.create({ name: "Nuevo poder", type: "caracteristicaBestiario" });
+      const item = await Item.create({ name: game.i18n.localize("TQ.Nuevo.poder"), type: "caracteristicaBestiario" });
       if (!item) return;
       const sheet = item.sheet;
       const wizard = this;
@@ -498,7 +494,7 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       try { data = JSON.parse(ev.dataTransfer.getData("text/plain")); } catch { return; }
       if (data.type !== "Item") return;
       const item = await fromUuid(data.uuid);
-      if (!item || item.type !== "caracteristicaBestiario") { ui.notifications.warn("Suelta un Rasgo de Bestiario."); return; }
+      if (!item || item.type !== "caracteristicaBestiario") { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.SoloRasgo")); return; }
       const vm = item.system?.vmVariable ? 1 : (item.system?.vm ?? 0);
       this._estado.nuevo.poderes.push({ nombre: item.name, vm, uuid: data.uuid });
       this.render();
@@ -521,18 +517,18 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
     });
 
     this._dropzone(el, ".debilidades-dropzone", async ev => {
-      if (this._estado.nuevo.debilidades.length >= 2) { ui.notifications.warn("Máximo 2 debilidades."); return; }
+      if (this._estado.nuevo.debilidades.length >= 2) { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.MaxDebilidades")); return; }
       let data;
       try { data = JSON.parse(ev.dataTransfer.getData("text/plain")); } catch { return; }
       if (data.type !== "Item") return;
       const item = await fromUuid(data.uuid);
-      if (!item || item.type !== "caracteristicaBestiario") { ui.notifications.warn("Suelta un Rasgo de Bestiario."); return; }
+      if (!item || item.type !== "caracteristicaBestiario") { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.SoloRasgo")); return; }
       this._estado.nuevo.debilidades.push({ nombre: item.name });
       this.render();
     });
     el.querySelector(".debilidad-add")?.addEventListener("click", async () => {
-      if (this._estado.nuevo.debilidades.length >= 2) { ui.notifications.warn("Máximo 2 debilidades."); return; }
-      const item = await Item.create({ name: "Nueva debilidad", type: "caracteristicaBestiario", system: { tipo: "debilidad" } });
+      if (this._estado.nuevo.debilidades.length >= 2) { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.MaxDebilidades")); return; }
+      const item = await Item.create({ name: game.i18n.localize("TQ.Nuevo.debilidad"), type: "caracteristicaBestiario", system: { tipo: "debilidad" } });
       if (!item) return;
       const sheet = item.sheet;
       const wizard = this;
@@ -564,7 +560,7 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     el.querySelector(".tirar-invocacion")?.addEventListener("click", async () => {
       const dif = this._demonioEfectivo()?.espiritu ?? 0;
-      const res = await TQRoll.dialogoTirada("Invocación — Espíritu", this._estado.hechiceroEspiritu, {
+      const res = await TQRoll.dialogoTirada(game.i18n.localize("TQ.DemonioAsistente.TiradaInvocacion"), this._estado.hechiceroEspiritu, {
         dificultadForzada: dif,
         actor: this._estado.hechiceroId ? game.actors.get(this._estado.hechiceroId) : null
       });
@@ -604,7 +600,7 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       try { data = JSON.parse(ev.dataTransfer.getData("text/plain")); } catch { return; }
       if (data.type !== "Item") return;
       const item = await fromUuid(data.uuid);
-      if (!item || item.type !== "habilidad") { ui.notifications.warn("Suelta un item de tipo Habilidad."); return; }
+      if (!item || item.type !== "habilidad") { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.SoloHabilidad")); return; }
       this._estado.poderes.bonoHabilidadClave = item.name;
       this._estado.poderes.bonoHabilidadClaveSistema = item.system?.clave ?? "";
       this.render();
@@ -621,7 +617,7 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       try { data = JSON.parse(ev.dataTransfer.getData("text/plain")); } catch { return; }
       if (data.type !== "Item") return;
       const item = await fromUuid(data.uuid);
-      if (!item || item.type !== "hechizo") { ui.notifications.warn("Suelta un item de tipo Hechizo."); return; }
+      if (!item || item.type !== "hechizo") { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.SoloHechizo")); return; }
       const dif = [10, 15, 20, 25].includes(item.system?.dificultad) ? item.system.dificultad : 15;
       this._estado.poderes.conjuros.push({ nombre: item.name, dificultad: dif, uuid: data.uuid });
       this.render();
@@ -629,7 +625,7 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
     el.querySelector(".conjuro-add")?.addEventListener("click", () => {
       const nombre = el.querySelector("[name=conjuroNombre]")?.value?.trim();
       const dif = parseInt(el.querySelector("[name=conjuroDificultad]")?.value) || 10;
-      if (!nombre) { ui.notifications.warn("Introduce el nombre del conjuro."); return; }
+      if (!nombre) { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.FaltaConjuro")); return; }
       this._estado.poderes.conjuros.push({ nombre, dificultad: dif });
       const inp = el.querySelector("[name=conjuroNombre]");
       if (inp) inp.value = "";
@@ -672,7 +668,7 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       if (actorCreado) {
         const itemsToCreate = [];
         if (n.armaduraValor > 0) {
-          itemsToCreate.push({ name: "Armadura natural", type: "armadura", system: { proteccion: n.armaduraValor, tipo: n.armaduraTipo, zona: "cuerpo", equipped: true } });
+          itemsToCreate.push({ name: game.i18n.localize("TQ.DemonioAsistente.ArmaduraNatural"), type: "armadura", system: { proteccion: n.armaduraValor, tipo: n.armaduraTipo, zona: "cuerpo", equipped: true } });
         }
         for (const p of n.poderes) {
           if (!p.nombre) continue;
@@ -787,8 +783,8 @@ export class DemonioWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       });
     }
 
-    const vinculo = e.tipoVinculo === "convocacion" ? "Convocación" : (e.vinculoExitoso ? "Invocación (éxito)" : "Invocación (fracaso)");
-    ui.notifications.info(`${demonio?.nombre ?? "Demonio"} — ${vinculo} registrada.`);
+    const vinculo = e.tipoVinculo === "convocacion" ? "Convocacion" : (e.vinculoExitoso ? "InvocacionExito" : "InvocacionFracaso");
+    ui.notifications.info(game.i18n.format("TQ.DemonioAsistente.Registrada", { nombre: demonio?.nombre ?? game.i18n.localize("TQ.Actor.Types.demonio"), vinculo: game.i18n.localize(`TQ.DemonioAsistente.Registro.${vinculo}`) }));
     this.close();
   }
 }

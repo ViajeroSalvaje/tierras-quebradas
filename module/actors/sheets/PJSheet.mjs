@@ -1,6 +1,8 @@
 import { TQRoll } from "../../rolls/TQRoll.mjs";
+import { alternarPermanente } from "../../helpers/permanentes.mjs";
 import { getDeidadesGrupos } from "../../helpers/deidades.mjs";
 import { printActorPDF } from "../../apps/printPDF.mjs";
+import { elegirNiveles } from "../../helpers/elecciones.mjs";
 
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -29,7 +31,6 @@ export class PJSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static _habDescripciones = null;
 
-  // persiste entre re-renders
   _activeTab = "hoja1";
 
   get title() {
@@ -42,7 +43,6 @@ export class PJSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const byType = {};
     for (const i of this.actor.items) (byType[i.type] ??= []).push(i);
 
-    // Columnas de habilidades según orden de la hoja oficial
     const COL1 = [
       "academia", "actuacion", "armasAsta", "escudo", "armasEspada", "armasMangos", "armasPunhal", "arco", "ballesta", "canonDeMano", "honda", "artesania", "atletismo", "buscar", "callejeo", "conocimientoMagico", "disfrazarse", "documentacion", "encanto", "esquivar"
     ];
@@ -70,7 +70,7 @@ export class PJSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         habDescripciones[item.system.clave] = item.system.descripcion;
     }
 
-    const instrucciones = `Click <strong>izquierdo</strong> para tirada normal | Click <strong>derecho</strong> para tirada enfrentada`;
+    const instrucciones = game.i18n.localize("TQ.Ficha.InstruccionesClick");
     const IDIOMAS = new Set(["idioma1", "idioma2", "idioma3"]);
     const makeCol = keys => keys
       .map(k => {
@@ -82,7 +82,7 @@ export class PJSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       .filter(Boolean);
 
     const basesFormulas = {
-      agilidad: "CUE − TAM", comunicacion: "ESP + ATR", cultura: "MEN", hechiceria: "(MEN+ESP)/3", percepcion: "(MEN+ESP)/2", tecnica: "(MEN+CUE)/2", vigor: "CUE"
+      agilidad: game.i18n.localize("TQ.Bases.Formula.agilidad"), comunicacion: game.i18n.localize("TQ.Bases.Formula.comunicacion"), cultura: game.i18n.localize("TQ.Bases.Formula.cultura"), hechiceria: game.i18n.localize("TQ.Bases.Formula.hechiceria"), percepcion: game.i18n.localize("TQ.Bases.Formula.percepcion"), tecnica: game.i18n.localize("TQ.Bases.Formula.tecnica"), vigor: game.i18n.localize("TQ.Bases.Formula.vigor")
     };
 
     const armasEnriquecidas = (byType.arma ?? [])
@@ -156,8 +156,8 @@ export class PJSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       .filter(i => i.system?.esDemoniaco && i.system?.equipped !== false)
       .map(i => {
         let tipoLabel;
-        if (i.type === "arma") tipoLabel = i.system.habilidad ? game.i18n.localize(`TQ.Habilidades.${i.system.habilidad}`) || i.system.habilidad : "Arma";
-        else if (i.type === "armadura") tipoLabel = `Armadura ${i.system.tipo ?? ""}`.trim();
+        if (i.type === "arma") tipoLabel = i.system.habilidad ? game.i18n.localize(`TQ.Habilidades.${i.system.habilidad}`) || i.system.habilidad : game.i18n.localize("TQ.Item.Types.arma");
+        else if (i.type === "armadura") tipoLabel = `${game.i18n.localize("TQ.Item.Types.armadura")} ${i.system.tipo ?? ""}`.trim();
         else tipoLabel = i.type;
         return { id: i.id, name: i.name, type: i.type, tipoLabel, system: i.system };
       });
@@ -198,8 +198,8 @@ export class PJSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           ...(byType.objeto ?? []),
           ...(byType.artefacto ?? []).filter(i => !["arma", "armadura"].includes(i.system.objetoBase?.tipo)).map(i => ({ id: i.id, name: i.name, system: { categoria: "", carga: 0, equipped: alineadoLey ? i.system.equipped : false }, artefacto: true, poderesTexto: (() => {
               const hechizos = (i.system.poderes ?? []).filter(p => p.tipo === "hechizo" && p.nombre).map(p => p.nombre);
-              const rasgos   = (i.system.poderes ?? []).filter(p => p.tipo === "rasgo"   && p.nombre).map(p => p.nombre);
-              const habs     = (i.system.habilidadesSostenidas ?? []).filter(h => h.nombre).map(h => h.nombre);
+              const rasgos = (i.system.poderes ?? []).filter(p => p.tipo === "rasgo" && p.nombre).map(p => p.nombre);
+              const habs = (i.system.habilidadesSostenidas ?? []).filter(h => h.nombre).map(h => h.nombre);
               return [hechizos, rasgos, habs].filter(g => g.length).map(g => g.join(" · ")).join("  -  ");
             })() }))
         ],
@@ -251,7 +251,7 @@ export class PJSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     let habTotal = "—";
     if (habilidad) {
       const base = this.actor.system.bases[habilidad.base]?.valor ?? 0;
-      habTotal = base + (habilidad.nivel ?? 0) + (habilidad.puntosFijos ?? 0);
+      habTotal = base + (habilidad.nivel ?? 0);
     }
     return { md, mdStr, habTotal };
   }
@@ -271,7 +271,7 @@ export class PJSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       if (!clave || this.actor.system.habilidades?.[clave] !== undefined) return;
       await this.actor.update({
         [`system.habilidades.${clave}`]: {
-          base: item.system.base, nivel: 0, puntosFijos: item.system.puntosFijos, estorbo: item.system.estorbo, marcado: false, px: 0
+          base: item.system.base, nivel: 0, estorbo: item.system.estorbo, marcado: false, px: 0
         }
       });
       return;
@@ -291,6 +291,13 @@ export class PJSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       if (eleccion === "nombre") {
         await Item.create({ name: item.name, type: item.type }, { parent: this.actor });
         return;
+      }
+      if (item.type === "profesion" && item.parent?.uuid !== this.actor.uuid) {
+        const habilidades = await elegirNiveles(item);
+        if (!habilidades) return;
+        const datos = item.toObject();
+        datos.system.habilidades = habilidades;
+        return Item.create(datos, { parent: this.actor });
       }
     }
 
@@ -433,7 +440,7 @@ export class PJSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
           objeto: game.i18n.localize("TQ.Nuevo.objeto"),
           hechizo: game.i18n.localize("TQ.Nuevo.hechizo"),
           consumible: game.i18n.localize("TQ.Nuevo.consumible"),
-          objetoMagico: "Nuevo objeto mágico"
+          objetoMagico: game.i18n.localize("TQ.Nuevo.objetoMagico")
         };
         Item.create({ name: NOMBRES[tipo] ?? `${game.i18n.localize("TQ.Dialogo.Nuevo")} ${tipo}`, type: tipo }, { parent: this.actor });
       });
@@ -474,7 +481,6 @@ export class PJSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     el.querySelector(".fin-sesion-px")?.addEventListener("click", () => this.actor.aplicarFinDeSesionPX());
     el.querySelector(".fin-aventura-px")?.addEventListener("click", () => this.actor.asignarPXHito());
 
-    // PX editable al hacer clic sobre el texto "(n)"
     el.querySelectorAll(".tq-habilidad-px").forEach(span => {
       span.addEventListener("click", async ev => {
         ev.preventDefault();
@@ -539,13 +545,13 @@ export class PJSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const poder = artefacto.system.poderes?.[poderIdx];
         if (!poder) return;
         if (!this._esAlineadoLey()) {
-          ui.notifications.warn(`La virtud no responde — ${this.actor.name} no está alineado con la Ley.`);
+          ui.notifications.warn(game.i18n.format("TQ.Artefacto.NoAlineado", { nombre: this.actor.name }));
           return;
         }
         const pmCoste = poder.pmCoste || 0;
         const pmActual = artefacto.system.pm ?? 0;
         if (pmCoste > 0 && pmActual < pmCoste) {
-          ui.notifications.warn(`PM insuficiente. El artefacto necesita ${pmCoste} PM pero solo le quedan ${pmActual}.`);
+          ui.notifications.warn(game.i18n.format("TQ.Artefacto.PMInsuficiente", { coste: pmCoste, actual: pmActual }));
           return;
         }
         if (poder.tipo === "hechizo") {
@@ -559,7 +565,7 @@ export class PJSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         }
         if (pmCoste > 0) await artefacto.update({ "system.pm": pmActual - pmCoste });
         ChatMessage.create({
-          content: `<div class="tq-result-card"><p style="text-align:center;font-weight:bold;">${artefacto.name}</p><hr><p><em>${poder.nombre}</em> se activa automáticamente.${pmCoste > 0 ? ` (−${pmCoste} PM)` : ""}</p></div>`,
+          content: `<div class="tq-result-card"><p style="text-align:center;font-weight:bold;">${artefacto.name}</p><hr><p>${game.i18n.format("TQ.Artefacto.ActivaAuto", { poder: poder.nombre })}${pmCoste > 0 ? ` (−${pmCoste} PM)` : ""}</p></div>`,
           speaker: ChatMessage.getSpeaker({ actor: this.actor })
         });
       });
@@ -590,9 +596,11 @@ export class PJSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         if (pmDelActor > 0) {
           const pmActual = this.actor.system.hechiceria?.pmActual ?? 0;
           const pmNuevo = pmActual - pmDelActor;
-          await this.actor.update({ "system.hechiceria.pmActual": Math.max(0, pmNuevo) });
-          if (pmNuevo <= 0) {
-            await this.actor.update({ "system.salud.debilitado": true });
+          await this.actor.update({ "system.hechiceria.pmActual": Math.max(0, pmNuevo), ...(pmNuevo <= 0 ? { "system.salud.debilitado": true } : {}) });
+          if (pmNuevo < 0) {
+            await this.actor.recibirDanho(-pmNuevo, -pmNuevo);
+            ui.notifications.error(game.i18n.format("TQ.Magia.AgotamientoExtremo", { nombre: this.actor.name, danho: -pmNuevo }));
+          } else if (pmNuevo === 0) {
             ui.notifications.warn(game.i18n.format("TQ.Magia.Debilitado", { nombre: this.actor.name }));
           }
         }
@@ -600,23 +608,23 @@ export class PJSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const requiereEsp = hechizo.system.requiereTiradaEspiritu ?? false;
         const espObjeto = objetoDemoniaco.system.vm ?? 0;
         const nombreObjeto = objetoDemoniaco.name;
-        const modoTirada = game.settings.get("core", "rollMode");
+        const modoTirada = TQRoll.modoActual();
 
         const desglosePM = pmDelObjeto > 0 && pmDelActor > 0
-          ? ` (−${pmDelObjeto} PM del objeto, −${pmDelActor} PM del actor)`
-          : pmDelObjeto > 0 ? ` (−${pmDelObjeto} PM del objeto)` : ` (−${pmDelActor} PM)`;
+          ? ` ${game.i18n.format("TQ.Artefacto.PMObjetoActor", { objeto: pmDelObjeto, actor: pmDelActor })}`
+          : pmDelObjeto > 0 ? ` ${game.i18n.format("TQ.Artefacto.PMObjeto", { objeto: pmDelObjeto })}` : ` (−${pmDelActor} PM)`;
 
         const btnEsp = requiereEsp
-          ? `<div style="margin-top:8px;text-align:center;"><button class="tq-aplicar-resultado" type="button" data-actor-id="${this.actor.id}" data-etiqueta="${hechizo.name}" data-exitos="0" data-requiere-espiritu="true" data-espiritu-artefacto="${espObjeto}" data-nombre-artefacto="${nombreObjeto}">${game.i18n.localize("TQ.Botones.AplicarResultado")}</button></div>`
+          ? `<div style="margin-top:8px;text-align:center;"><button class="tq-aplicar-resultado" type="button" data-actor-id="${this.actor.uuid}" data-etiqueta="${hechizo.name}" data-exitos="0" data-requiere-espiritu="true" data-espiritu-artefacto="${espObjeto}" data-nombre-artefacto="${nombreObjeto}">${game.i18n.localize("TQ.Botones.AplicarResultado")}</button></div>`
           : "";
 
-        const contenido = `<div class="tq-result-card"><p style="text-align:center;font-weight:bold;">${hechizo.name}</p><hr><p>${this.actor.name} ha lanzado <em>${hechizo.name}</em> usando <em>${nombreObjeto}</em>.${pmCoste > 0 ? desglosePM : ""}</p>${btnEsp}</div>`;
+        const contenido = `<div class="tq-result-card"><p style="text-align:center;font-weight:bold;">${hechizo.name}</p><hr><p>${game.i18n.format("TQ.Artefacto.HaLanzado", { nombre: this.actor.name, hechizo: hechizo.name, objeto: nombreObjeto })}${pmCoste > 0 ? desglosePM : ""}</p>${btnEsp}</div>`;
 
         await ChatMessage.create({
           speaker: ChatMessage.getSpeaker({ actor: this.actor }),
           content: contenido,
           ...TQRoll._rollModeData(modoTirada),
-          flags: { "tierras-quebradas": { etiqueta: hechizo.name, actorId: this.actor.id, requiereTiradaEspiritu: requiereEsp, bonusEspiritu: 0 } }
+          flags: { "tierras-quebradas": { etiqueta: hechizo.name, actorId: this.actor.uuid, requiereTiradaEspiritu: requiereEsp, bonusEspiritu: 0 } }
         });
       });
     });
@@ -626,17 +634,7 @@ export class PJSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         ev.preventDefault();
         const hechizo = this.actor.items.get(ev.currentTarget.dataset.itemId);
         if (!hechizo) return;
-        const nuevoPermanent = !hechizo.system.permanent;
-        if (nuevoPermanent) {
-          const pmCoste = hechizo.system.pmCoste || 1;
-          const espActual = this.actor.system.hechiceria?.espirituConsagrado ?? 0;
-          const espMax = this.actor.system.caracteristicas?.espiritu?.valor ?? 0;
-          if (espActual + pmCoste > espMax) {
-            ui.notifications.warn(game.i18n.format("TQ.Magia.EspirituConsagradoMaximo", { max: espMax }));
-            return;
-          }
-        }
-        hechizo.update({ "system.permanent": nuevoPermanent });
+        alternarPermanente(this.actor, hechizo);
       });
     });
 
@@ -791,7 +789,7 @@ export class PJSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         "systems/tierras-quebradas/templates/dialogs/fortuna-dialogo.hbs", { fortActual }
       );
       const eleccion = await DialogV2.wait({
-        window: { title: "Tirada por Fortuna" },
+        window: { title: game.i18n.localize("TQ.Fortuna.TiradaTitulo") },
         classes: ["tq-tirada-dialog"],
         content,
         rejectClose: false,
@@ -806,11 +804,11 @@ export class PJSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
               };
             }
           },
-          { action: "cancelar", label: game.i18n.localize("TQ.Cancelar") || "Cancelar", callback: () => null }
+          { action: "cancelar", label: game.i18n.localize("TQ.Cancelar"), callback: () => null }
         ]
       });
       if (!eleccion) return;
-      await TQRoll.tirar("Fortuna", fortActual, eleccion.dificultad, { actor, bonificador: eleccion.bonificador });
+      await TQRoll.tirar(game.i18n.localize("TQ.Recursos.fortuna"), fortActual, eleccion.dificultad, { actor, bonificador: eleccion.bonificador });
     });
 
     el.querySelector(".btn-print-ficha")?.addEventListener("click", async () => {

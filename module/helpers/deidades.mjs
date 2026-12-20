@@ -15,9 +15,9 @@ async function _cargar() {
 export async function getDeidadesGrupos() {
   const g = await _cargar();
   return [
-    { nombre: game.i18n.localize("TQ.Lealtad.ley"),         deidades: g.ley },
-    { nombre: game.i18n.localize("TQ.Lealtad.caos"),        deidades: g.caos },
-    { nombre: game.i18n.localize("TQ.Lealtad.elementos"),   deidades: g.elementos },
+    { nombre: game.i18n.localize("TQ.Lealtad.ley"), deidades: g.ley },
+    { nombre: game.i18n.localize("TQ.Lealtad.caos"), deidades: g.caos },
+    { nombre: game.i18n.localize("TQ.Lealtad.elementos"), deidades: g.elementos },
     { nombre: game.i18n.localize("TQ.Lealtad.antepasados"), deidades: g.antepasados }
   ];
 }

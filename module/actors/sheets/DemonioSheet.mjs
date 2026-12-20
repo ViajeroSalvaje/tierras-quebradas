@@ -1,4 +1,5 @@
 import { TQRoll } from "../../rolls/TQRoll.mjs";
+import { alternarPermanente, espirituDeHechizo } from "../../helpers/permanentes.mjs";
 import { printActorPDF } from "../../apps/printPDF.mjs";
 
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
@@ -43,7 +44,7 @@ export class DemonioSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       if (typeof hab === "number") return { nombre, total: hab, nivel: hab, base: "" };
       return { nombre, total: hab.total ?? 0, nivel: hab.nivel ?? 0, base: hab.base ?? "" };
     });
-    const espHechizos = items.filter(i => i.type === "hechizo" && i.system.permanent).reduce((s, i) => s + (i.system.pmCoste || 1), 0);
+    const espHechizos = items.filter(i => i.type === "hechizo" && i.system.permanent).reduce((s, i) => s + espirituDeHechizo(i), 0);
     const espSintonizados = items.filter(i => i.type === "objetoMagico" && i.system.categoria === "encantado" && i.system.sintonizado).reduce((s, i) => s + (i.system.sintonizacion || 0), 0);
     const espirituConsagrado = espHechizos + espSintonizados;
     const armEquipadas = items.filter(i => i.type === "armadura" && i.system.equipped !== false);
@@ -82,7 +83,7 @@ export class DemonioSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const nombre = (loc && loc !== `TQ.Habilidades.${clave}`) ? loc : item.name;
       if (this.actor.system.habilidades?.[nombre] !== undefined) return;
       await this.actor.update({ [`system.habilidades.${nombre}`]: {
-        base: item.system.base, nivel: 0, puntosFijos: item.system.puntosFijos ?? 0, estorbo: item.system.estorbo ?? 0
+        base: item.system.base, nivel: 0, estorbo: item.system.estorbo ?? 0
       }});
       return;
     }
@@ -93,6 +94,7 @@ export class DemonioSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     super._onRender(context, options);
     const el = this.element;
     this._syncTabs(el, this._activeTab);
+    el.querySelector(".tq-pv-max")?.addEventListener("change", ev => this.actor.fijarPvMax(ev.currentTarget.value));
 
     el.querySelectorAll(".sheet-tabs .item").forEach(tab => {
       tab.addEventListener("click", ev => {
@@ -163,14 +165,14 @@ export class DemonioSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         window: { title: game.i18n.localize("TQ.Tooltips.AnadirHabilidad") }, content: `<input type="text" name="nombre" placeholder="${game.i18n.localize("TQ.Placeholders.NombreHabilidad")}" autofocus />`, ok: { label: game.i18n.localize("TQ.Botones.Anadir"), callback: (_ev, button) => button.form.elements.nombre.value.trim() }
       }).catch(() => null);
       if (nombre) {
-        await this.actor.update({ [`system.habilidades.${nombre}`]: { base: "cultura", nivel: 0, puntosFijos: 0, estorbo: 0 } });
+        await this.actor.update({ [`system.habilidades.${nombre}`]: { base: "cultura", nivel: 0, estorbo: 0 } });
       }
     });
 
     el.querySelectorAll(".eliminar-habilidad").forEach(a => {
       a.addEventListener("click", async ev => {
         const nombre = ev.currentTarget.dataset.nombre;
-        await this.actor.update({ [`system.habilidades.-=${nombre}`]: null });
+        await this.actor.update({ [`system.habilidades.${nombre}`]: _del });
       });
     });
 
@@ -204,12 +206,12 @@ export class DemonioSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     });
 
     el.querySelector(".anadir-objeto")?.addEventListener("click", async () => {
-      const item = await Item.create({ name: "Nuevo objeto", type: "objeto" }, { parent: this.actor });
+      const item = await Item.create({ name: game.i18n.localize("TQ.Nuevo.objeto"), type: "objeto" }, { parent: this.actor });
       item?.sheet.render(true);
     });
 
     el.querySelector(".anadir-objeto-magico")?.addEventListener("click", async () => {
-      const item = await Item.create({ name: "Nuevo objeto mágico", type: "objetoMagico" }, { parent: this.actor });
+      const item = await Item.create({ name: game.i18n.localize("TQ.Nuevo.objetoMagico"), type: "objetoMagico" }, { parent: this.actor });
       item?.sheet.render(true);
     });
 
@@ -314,17 +316,7 @@ export class DemonioSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         ev.preventDefault();
         const hechizo = this.actor.items.get(ev.currentTarget.dataset.itemId);
         if (!hechizo) return;
-        const nuevoPermanent = !hechizo.system.permanent;
-        if (nuevoPermanent) {
-          const pmCoste = hechizo.system.pmCoste || 1;
-          const espActual = this.actor.system.espirituConsagrado ?? 0;
-          const espMax = this.actor.system.caracteristicas?.espiritu?.valor ?? 0;
-          if (espActual + pmCoste > espMax) {
-            ui.notifications.warn(game.i18n.format("TQ.Magia.EspirituConsagradoMaximo", { max: espMax }));
-            return;
-          }
-        }
-        hechizo.update({ "system.permanent": nuevoPermanent });
+        alternarPermanente(this.actor, hechizo);
       });
     });
 

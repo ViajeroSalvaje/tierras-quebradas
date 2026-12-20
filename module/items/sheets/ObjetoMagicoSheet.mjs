@@ -60,7 +60,7 @@ export class ObjetoMagicoSheet extends BaseItemSheet {
       const puntuacion = this.item.system.espiritu ?? 0;
       const etiqueta = game.i18n.localize("TQ.ObjetoMagico.EspirituObjeto");
       const actor = this.item.actor ?? null;
-      const rollMode = game.settings.get("core", "rollMode");
+      const rollMode = TQRoll.modoActual();
       const target = game.user.targets.first();
 
       if (!target?.actor) {

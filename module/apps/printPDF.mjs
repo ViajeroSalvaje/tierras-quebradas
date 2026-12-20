@@ -1,3 +1,5 @@
+const t = k => game.i18n.localize(`TQ.Imprimir.${k}`);
+
 async function ensureScript(url) {
   if (document.querySelector(`script[src="${url}"]`)) return;
   return new Promise((resolve, reject) => {
@@ -36,7 +38,6 @@ export async function printActorPDF(actor, data) {
   const { jsPDF } = window.jspdf;
   const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
 
-  // A4 en px a escala 2: 794*2 × 1123*2
   const PAGE_H_PX = Math.round(canvas.width * (297 / 210));
   const pages = Math.ceil(canvas.height / PAGE_H_PX);
 
@@ -54,144 +55,127 @@ export async function printActorPDF(actor, data) {
   pdf.save(`${actor.name}.pdf`);
 }
 
-// Construcción del HTML
-
 function buildHTML(actor, data) {
-  const s   = data.system;
-  const T   = "#1C6473";
+  const s = data.system;
+  const T = "#1C6473";
   const INK = "#1A1008";
   const DIM = "#5C4838";
 
   const sign = v => (v >= 0 ? "+" : "") + v;
-  const esc  = t => String(t ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const esc = t => String(t ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 
-  const sh  = t => `<div style="font-size:8px;letter-spacing:1.5px;text-transform:uppercase;color:${T};font-weight:bold;margin:7px 0 3px;padding-bottom:4px;border-bottom:1px solid ${T};">${t}</div>`;
+  const sh = t => `<div style="font-size:8px;letter-spacing:1.5px;text-transform:uppercase;color:${T};font-weight:bold;margin:7px 0 3px;padding-bottom:4px;border-bottom:1px solid ${T};">${t}</div>`;
   const lbl = t => `<span style="font-size:9px;font-weight:bold;text-transform:uppercase;letter-spacing:0.7px;color:${DIM};">${t}: </span>`;
-  const p   = t => `<p style="margin:0 0 3px;font-size:10.5px;line-height:1.5;font-family:Georgia,serif;">${t}</p>`;
-  const ps  = t => `<p style="margin:7px 0 3px;font-size:10.5px;line-height:1.5;font-family:Georgia,serif;">${t}</p>`;
+  const p = t => `<p style="margin:0 0 3px;font-size:10.5px;line-height:1.5;font-family:Georgia,serif;">${t}</p>`;
+  const ps = t => `<p style="margin:7px 0 3px;font-size:10.5px;line-height:1.5;font-family:Georgia,serif;">${t}</p>`;
 
-  // Filiación / deidades
   let filiaStr = "";
   if (s.filiacion) {
     filiaStr = s.filiacion.charAt(0).toUpperCase() + s.filiacion.slice(1);
-    if (s.deidad)  filiaStr += " · " + s.deidad;
+    if (s.deidad) filiaStr += " · " + s.deidad;
     if (s.deidad2) filiaStr += " / " + s.deidad2;
   }
 
-  // Estados de salud
   const estados = [];
   const nleves = [s.salud.heridasLeves1,s.salud.heridasLeves2,s.salud.heridasLeves3,s.salud.heridasLeves4].filter(Boolean).length;
   const ngraves = [s.salud.heridasGraves1,s.salud.heridasGraves2].filter(Boolean).length;
-  if (nleves)            estados.push(nleves + " HL");
-  if (ngraves)           estados.push(ngraves + " HG");
-  if (s.salud.debilitado)   estados.push("Deb.");
-  if (s.salud.incapacitado) estados.push("Inc.");
+  if (nleves) estados.push(`${nleves} ${t("HL")}`);
+  if (ngraves) estados.push(`${ngraves} ${t("HG")}`);
+  if (s.salud.debilitado) estados.push(t("Deb"));
+  if (s.salud.incapacitado) estados.push(t("Inc"));
   const estadoStr = estados.length ? ` <span style="color:#7A1515;font-weight:bold;">(${estados.join(", ")})</span>` : "";
 
-  // Bases como texto compacto
-  const basesStr = [
-    ["VIG", s.bases.vigor.valor], ["AGI", s.bases.agilidad.valor],
-    ["COM", s.bases.comunicacion.valor], ["CUL", s.bases.cultura.valor],
-    ["PER", s.bases.percepcion.valor], ["TEC", s.bases.tecnica.valor],
-    ["HEC", s.bases.hechiceria.valor],
-  ].map(([l,v]) => `${l} ${v}`).join("  ");
+  const basesStr = ["vigor", "agilidad", "comunicacion", "cultura", "percepcion", "tecnica", "hechiceria"]
+    .map(b => `${game.i18n.localize(`TQ.Bases.Abrev.${b}`)} ${s.bases[b].valor}`).join("  ");
 
-  // Mapa de habilidades para consulta por armas
   const habMap = {};
   for (const h of data.habilidades) habMap[h.nombre.toLowerCase()] = h.total;
 
-  // Protecciones como texto
   let protStr = "";
   if (data.armaduras?.length) {
     const lineas = data.armaduras.map(a => {
       const zona = a.zona && a.zona !== "cuerpo" ? ` (${a.zona})` : "";
-      return `${esc(a.name)}, ARM ${a.proteccion}${a.tipo ? ", " + a.tipo : ""}${zona}`;
+      return `${esc(a.name)}, ${t("ARM")} ${a.proteccion}${a.tipo ? ", " + a.tipo : ""}${zona}`;
     });
-    lineas.push(`<strong>Total equipado: ARM ${data.proteccionTotal ?? 0}, Carga ${data.cargaProteccionTotal ?? 0}</strong>`);
+    lineas.push(`<strong>${game.i18n.format("TQ.Imprimir.TotalEquipado", { arm: data.proteccionTotal ?? 0, carga: data.cargaProteccionTotal ?? 0 })}</strong>`);
     protStr = lineas.join("<br>");
   }
 
-  // Armas como líneas de texto
   let armasHtml = "";
   if (data.armas?.length) {
     armasHtml = data.armas.map(a => {
       const habKey = (a.habilidad ?? "").toLowerCase();
       const habTotal = habMap[habKey] ? ` ${habMap[habKey]}` : "";
       const partes = [`<strong>${esc(a.name)}${habTotal}</strong>`];
-      if (a.dano) partes.push(`Daño: ${a.dano}`);
-      if (a.alcance && a.alcance !== "contacto") partes.push(`Alcance: ${a.alcance}`);
+      if (a.dano) partes.push(`${t("Dano")}: ${a.dano}`);
+      if (a.alcance && a.alcance !== "contacto") partes.push(`${t("Alcance")}: ${a.alcance}`);
       return partes.join(". ") + ".";
     }).join("<br>");
   }
 
-  // Habilidades como lista de texto
   const habStr = data.habilidades.map(h =>
     `${esc(h.nombre)}${h.tieneEstorbo ? "*" : ""} ${h.total}`
   ).join(", ");
 
-  // Hechizos como texto
   let hechizosHtml = "";
   if (data.hechizos?.length) {
     hechizosHtml = data.hechizos.map(h => {
       const meta = [h.system.verbo, h.system.esfera].filter(Boolean).join(" ");
       const pm = h.system.pmCoste + (h.system.pmMax > h.system.pmCoste ? "–" + h.system.pmMax : "");
-      return `<strong>${esc(h.name)}</strong>${meta ? ", " + meta : ""}, DIF ${h.system.dificultad}, PM ${pm}`;
+      return `<strong>${esc(h.name)}</strong>${meta ? ", " + meta : ""}, ${t("DIF")} ${h.system.dificultad}, ${t("PM")} ${pm}`;
     }).join("; ");
   }
 
-  // Rasgos / ventajas como texto
-  const rasgosStr   = data.rasgos?.map(r => `<strong>${esc(r.name)}</strong>${r.coste ? ` (${r.coste} PP)` : ""}`).join("; ") ?? "";
+  const rasgosStr = data.rasgos?.map(r => `<strong>${esc(r.name)}</strong>${r.coste ? ` (${r.coste} ${t("PP")})` : ""}`).join("; ") ?? "";
   const ventajasStr = data.ventajas?.map(v => `<strong>${esc(v.name)}</strong>`).join("; ") ?? "";
 
-  // Equipo combinado
   const equipoItems = [
     ...(data.objetos ?? []).map(o => `${esc(o.name)}${o.categoria ? ` (${o.categoria})` : ""}`),
     ...(data.consumibles ?? []).map(c => `${esc(c.name)} ×${c.dosis}${c.efecto ? " — " + esc(c.efecto) : ""}`),
-    ...(data.objetosMagicos ?? []).map(o => `✦ ${esc(o.name)}${o.system.espiritu ? " [ESP " + o.system.espiritu + " · PM " + o.system.pmActual + "]" : ""}`),
+    ...(data.objetosMagicos ?? []).map(o => `✦ ${esc(o.name)}${o.system.espiritu ? ` [${game.i18n.localize("TQ.Abrev.espiritu")} ${o.system.espiritu} · ${t("PM")} ${o.system.pmActual}]` : ""}`),
   ];
   const equipoStr = equipoItems.join("; ");
 
-  // Heridas activas
   const heridasData = Array.isArray(s.heridas) ? s.heridas : Object.values(s.heridas ?? {});
-  const heridasStr  = heridasData.map(h =>
-    `${esc(h.tipo)}: ${esc(h.descripcion)}${h.dano ? " (" + h.dano + ")" : ""}${h.sanando ? " [sanando]" : ""}`
+  const heridasStr = heridasData.map(h =>
+    `${esc(h.tipo)}: ${esc(h.descripcion)}${h.dano ? " (" + h.dano + ")" : ""}${h.sanando ? ` [${t("SanandoMin")}]` : ""}`
   ).join("; ");
 
   return `
     <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:6px;padding-bottom:9px;border-bottom:2px solid ${T};">
       <span style="font-size:21px;font-weight:bold;font-family:Georgia,serif;">${esc(actor.name)}</span>
       ${filiaStr ? `<span style="font-size:9.5px;text-transform:uppercase;letter-spacing:1px;color:${DIM};">${esc(filiaStr)}</span>` : ""}
-      <span style="margin-left:auto;font-size:8.5px;color:${DIM};text-transform:uppercase;letter-spacing:1px;">PNJ</span>
+      <span style="margin-left:auto;font-size:8.5px;color:${DIM};text-transform:uppercase;letter-spacing:1px;">${t("PNJ")}</span>
     </div>
 
     ${s.notas ? `<div style="font-size:10.5px;line-height:1.55;margin-bottom:8px;font-family:Georgia,serif;">${esc(s.notas).replace(/\n/g,"<br>")}</div>` : ""}
 
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1px 20px;margin-bottom:4px;padding:6px 0 9px;border-top:1px solid #ccc;border-bottom:1px solid #ccc;font-size:11px;">
-      <div>${lbl("CUE")}${s.caracteristicas.cuerpo.valor}</div>
-      <div>${lbl("ATR")}${sign(s.caracteristicas.atractivo.valor)}</div>
-      <div>${lbl("PV")}${s.salud.pvActual.valor} / ${s.salud.pvMax.valor}${estadoStr}</div>
-      <div>${lbl("MEN")}${s.caracteristicas.mente.valor}</div>
-      <div>${lbl("FUE")}${s.derivadas.fuerza.valor}</div>
-      <div>${lbl("MD")}${sign(s.derivadas.mDano1m.valor)} / ${sign(s.derivadas.mDano2m.valor)}</div>
-      <div>${lbl("ESP")}${s.caracteristicas.espiritu.valor}</div>
-      <div>${lbl("TAM")}${sign(s.caracteristicas.tamano.valor)}</div>
+      <div>${lbl(game.i18n.localize("TQ.Abrev.cuerpo"))}${s.caracteristicas.cuerpo.valor}</div>
+      <div>${lbl(game.i18n.localize("TQ.Abrev.atractivo"))}${sign(s.caracteristicas.atractivo.valor)}</div>
+      <div>${lbl(t("PV"))}${s.salud.pvActual.valor} / ${s.salud.pvMax.valor}${estadoStr}</div>
+      <div>${lbl(game.i18n.localize("TQ.Abrev.mente"))}${s.caracteristicas.mente.valor}</div>
+      <div>${lbl(game.i18n.localize("TQ.Abrev.fuerza"))}${s.derivadas.fuerza.valor}</div>
+      <div>${lbl(t("MD"))}${sign(s.derivadas.mDano1m.valor)} / ${sign(s.derivadas.mDano2m.valor)}</div>
+      <div>${lbl(game.i18n.localize("TQ.Abrev.espiritu"))}${s.caracteristicas.espiritu.valor}</div>
+      <div>${lbl(game.i18n.localize("TQ.Abrev.tamano"))}${sign(s.caracteristicas.tamano.valor)}</div>
       <div style="font-size:9px;color:${DIM};padding-top:1px;">${basesStr}</div>
     </div>
 
-    ${protStr ? `${sh("Protección")}<div style="font-size:10.5px;line-height:1.6;font-family:Georgia,serif;">${protStr}</div>` : ""}
+    ${protStr ? `${sh(game.i18n.localize("TQ.General.Proteccion"))}<div style="font-size:10.5px;line-height:1.6;font-family:Georgia,serif;">${protStr}</div>` : ""}
 
-    ${armasHtml ? `${sh("Armas")}<div style="font-size:10.5px;line-height:1.6;font-family:Georgia,serif;">${armasHtml}</div>` : ""}
+    ${armasHtml ? `${sh(t("Armas"))}<div style="font-size:10.5px;line-height:1.6;font-family:Georgia,serif;">${armasHtml}</div>` : ""}
 
-    ${habStr ? `${sh("Habilidades")}${p(habStr)}` : ""}
+    ${habStr ? `${sh(t("Habilidades"))}${p(habStr)}` : ""}
 
-    ${hechizosHtml ? `${sh("Hechizos")}${(s.pm || data.espirituConsagrado) ? p(`${lbl("Magia")}PM: ${s.pm ?? 0}  ·  ESP. Cons.: ${data.espirituConsagrado} / ${s.caracteristicas.espiritu.valor}`) : ""}${p(hechizosHtml)}` : ""}
+    ${hechizosHtml ? `${sh(t("Hechizos"))}${(s.pm || data.espirituConsagrado) ? p(`${lbl(t("Magia"))}${t("PM")}: ${s.pm ?? 0}  ·  ${t("EspCons")}: ${data.espirituConsagrado} / ${s.caracteristicas.espiritu.valor}`) : ""}${p(hechizosHtml)}` : ""}
 
     ${(rasgosStr || ventajasStr || equipoStr || heridasStr) ? `
-      ${sh("Otros")}
-      ${rasgosStr   ? p(`${lbl("Rasgos")}${rasgosStr}`) : ""}
-      ${ventajasStr ? p(`${lbl("Ventajas")}${ventajasStr}`) : ""}
-      ${equipoStr   ? p(`${lbl("Equipo")}${equipoStr}`) : ""}
-      ${heridasStr  ? p(`${lbl("Heridas")}${heridasStr}`) : ""}
+      ${sh(t("Otros"))}
+      ${rasgosStr ? p(`${lbl(t("Rasgos"))}${rasgosStr}`) : ""}
+      ${ventajasStr ? p(`${lbl(t("Ventajas"))}${ventajasStr}`) : ""}
+      ${equipoStr ? p(`${lbl(t("Equipo"))}${equipoStr}`) : ""}
+      ${heridasStr ? p(`${lbl(t("Heridas"))}${heridasStr}`) : ""}
     ` : ""}
   `;
 }
@@ -207,7 +191,6 @@ function buildHTMLPJ(actor, data) {
   const sign = v => (v >= 0 ? "+" : "") + v;
   const esc = t => String(t ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 
-  const BASE_ABREV = { vigor:"VIG", agilidad:"AGI", comunicacion:"COM", cultura:"CUL", percepcion:"PER", tecnica:"TEC", hechiceria:"HEC" };
   const VERBOS_ORDEN = ["aumentar","conocer","disminuir","dirigir","inhibir","invocar","modificar","transformar"];
   const ESFERAS_ORDEN = ["agua","aire","fuego","tierra","cuerpo","espiritu","mente","planta","caos","ley"];
 
@@ -225,9 +208,9 @@ function buildHTMLPJ(actor, data) {
 
   const todasHabs = Object.entries(s.habilidades ?? {}).map(([clave, h]) => {
     const nombre = h.nombre || game.i18n.localize("TQ.Habilidades." + clave) || clave;
-    const nivel = (h.nivel ?? 0) + (h.puntosFijos ?? 0);
+    const nivel = h.nivel ?? 0;
     const baseVal = bases[h.base]?.valor ?? 0;
-    const baseAbr = BASE_ABREV[h.base] ?? (h.base ?? "").slice(0,3).toUpperCase();
+    const baseAbr = (game.i18n.has(`TQ.Bases.Abrev.${h.base}`) ? game.i18n.localize(`TQ.Bases.Abrev.${h.base}`) : (h.base ?? "").slice(0,3).toUpperCase());
     return { nombre, nivel, total: baseVal + nivel, baseAbr, esEsp: h.especializada ?? false, estorbo: h.estorbo ?? 0, activa: nivel > 0 };
   }).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
 
@@ -277,15 +260,9 @@ function buildHTMLPJ(actor, data) {
   const check = (filled) =>
     `<svg width="9" height="9" viewBox="0 0 9 9"><rect x="0.5" y="0.5" width="8" height="8" fill="${filled ? T : "none"}" stroke="${T}" stroke-width="1.5"/></svg>`;
 
-  const basesTabla = [
-    ["Agilidad","CUE-TAM",bases.agilidad.valor],
-    ["Comunicación","ESP+ATR",bases.comunicacion.valor],
-    ["Cultura","MEN",bases.cultura.valor],
-    ["Hechicería","(MEN+ESP)/3",bases.hechiceria.valor],
-    ["Percepción","(MEN+ESP)/2",bases.percepcion.valor],
-    ["Técnica","(MEN+CUE)/2",bases.tecnica.valor],
-    ["Vigor","CUE",bases.vigor.valor],
-  ].map(([n,f,v]) =>
+  const basesTabla = ["agilidad", "comunicacion", "cultura", "hechiceria", "percepcion", "tecnica", "vigor"]
+    .map(b => [game.i18n.localize(`TQ.Bases.${b}`), game.i18n.localize(`TQ.Bases.Formula.${b}`), bases[b].valor])
+    .map(([n,f,v]) =>
     `<tr>
       <td style="font-size:8.5px;padding:1px 2px;">${n}</td>
       <td style="font-size:7px;color:${T};padding:1px 3px;">${f}</td>
@@ -343,141 +320,132 @@ function buildHTMLPJ(actor, data) {
   const footer = (n) =>
     `<div style="display:flex;align-items:center;margin-top:16px;border-top:1px solid ${T};gap:0;font-size:7px;">
       <div style="background:${T};color:white;padding:2px 8px;font-weight:bold;">&copy; 2024 Ediciones t&t</div>
-      <div style="flex:1;text-align:center;font-weight:bold;letter-spacing:2px;color:${T};text-transform:uppercase;">TIERRAS QUEBRADAS &bull; HOJA DE PERSONAJE ${n}/2</div>
-      <div style="background:${T};color:white;padding:2px 8px;">v. Junio 2024</div>
+      <div style="flex:1;text-align:center;font-weight:bold;letter-spacing:2px;color:${T};text-transform:uppercase;">${game.i18n.format("TQ.Imprimir.Pie", { n })}</div>
+      <div style="background:${T};color:white;padding:2px 8px;">${t("Version")}</div>
     </div>`;
 
   const pg1 = `
     <div style="padding-bottom:24px;">
 
-      <!-- CABECERA -->
       <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:12px;">
 
-        <!-- Izq: logo + nombre + características -->
         <div style="flex:2.2;display:flex;flex-direction:column;gap:5px;">
-          <div style="font-size:14px;font-weight:bold;letter-spacing:2px;color:${T};line-height:1.1;">TIERRAS<br>QUEBRADAS</div>
-          <div style="font-size:7.5px;color:${DIM};">Jugador/a</div>
+          <div style="font-size:14px;font-weight:bold;letter-spacing:2px;color:${T};line-height:1.1;">${t("Logo")}</div>
+          <div style="font-size:7.5px;color:${DIM};">${t("Jugador")}</div>
           <div style="border:2px solid ${T};padding:3px 8px;display:flex;align-items:center;gap:6px;">
             <svg width="8" height="16" viewBox="0 0 8 16"><polygon points="8,0 0,8 8,16" fill="${T}"/></svg>
             <span style="font-size:13px;font-weight:bold;text-transform:uppercase;letter-spacing:0.5px;">${esc(actor.name)}</span>
             <svg width="8" height="16" viewBox="0 0 8 16" style="margin-left:auto;"><polygon points="0,0 8,8 0,16" fill="${T}"/></svg>
           </div>
           <div style="display:flex;gap:8px;justify-content:space-around;padding:4px 0;">
-            ${diamante(caract.cuerpo.valor,   "CUERPO")}
-            ${diamante(caract.mente.valor,    "MENTE")}
-            ${diamante(caract.espiritu.valor, "ESPÍRITU")}
+            ${diamante(caract.cuerpo.valor, game.i18n.localize("TQ.Caracteristicas.cuerpo"))}
+            ${diamante(caract.mente.valor, game.i18n.localize("TQ.Caracteristicas.mente"))}
+            ${diamante(caract.espiritu.valor, game.i18n.localize("TQ.Caracteristicas.espiritu"))}
           </div>
           <div style="display:flex;gap:8px;justify-content:space-around;padding:2px 0;">
-            ${diamSmall(sign(caract.atractivo.valor), "ATRACTIVO")}
-            ${diamSmall(deriv.fuerza.valor,            "FUERZA")}
-            ${diamSmall(sign(caract.tamano.valor),     "TAMAÑO")}
+            ${diamSmall(sign(caract.atractivo.valor), game.i18n.localize("TQ.Caracteristicas.atractivo"))}
+            ${diamSmall(deriv.fuerza.valor, game.i18n.localize("TQ.Caracteristicas.fuerza"))}
+            ${diamSmall(sign(caract.tamano.valor), game.i18n.localize("TQ.Caracteristicas.tamano"))}
           </div>
-          <div style="font-size:7px;color:${DIM};text-align:center;">CUE + TAM</div>
+          <div style="font-size:7px;color:${DIM};text-align:center;">${t("FormulaFuerza")}</div>
         </div>
 
-        <!-- Centro: imagen -->
         <div style="flex:1.2;display:flex;justify-content:center;align-items:flex-start;">
           <div style="border:2px solid ${T};overflow:hidden;width:100px;height:128px;">
             <img src="${actor.img}" style="width:100px;height:128px;object-fit:cover;" crossorigin="anonymous"/>
           </div>
         </div>
 
-        <!-- Der: bases + destino -->
         <div style="flex:2.2;display:flex;flex-direction:column;gap:8px;">
-          ${secHdr("BASES DE HABILIDADES")}
+          ${secHdr(t("BasesHabilidades"))}
           <table style="width:100%;border-collapse:collapse;">${basesTabla}</table>
           <div style="border:2px solid ${T};overflow:hidden;">
-            <div style="background:${T};color:white;font-size:7.5px;font-weight:bold;letter-spacing:2px;text-align:center;padding:2.5px;">DESTINO</div>
+            <div style="background:${T};color:white;font-size:7.5px;font-weight:bold;letter-spacing:2px;text-align:center;padding:2.5px;">${t("Destino")}</div>
             <div style="padding:5px 7px;font-size:8px;display:grid;grid-template-columns:1fr 1fr;gap:3px;">
-              <div>Objeto</div><div>Persona</div>
-              <div>Secreto</div><div>Escenario</div>
+              <div>${t("Objeto")}</div><div>${t("Persona")}</div>
+              <div>${t("Secreto")}</div><div>${t("Escenario")}</div>
             </div>
             <div style="padding:3px 7px 5px;font-size:8px;border-top:1px solid ${BRD};">
-              Total gastado _____ &nbsp; Actual <b style="color:${T};">${dest.actual ?? 0}</b> / ${dest.max ?? 0}
+              ${t("TotalGastado")} _____ &nbsp; ${t("Actual")} <b style="color:${T};">${dest.actual ?? 0}</b> / ${dest.max ?? 0}
             </div>
           </div>
         </div>
 
       </div>
 
-      <!-- HABILIDADES -->
       <div style="margin-bottom:10px;">
-        ${secHdr("HABILIDADES")}
-        <div style="font-size:7px;color:${DIM};margin-bottom:3px;">* Se resta el Estorbo &nbsp;&nbsp; E Especializada, no se puede tirar con nivel 0</div>
+        ${secHdr(t("Habilidades"))}
+        <div style="font-size:7px;color:${DIM};margin-bottom:3px;">${t("LeyendaEstorbo")} &nbsp;&nbsp; ${t("LeyendaEspecializada")}</div>
         <div style="column-count:3;column-gap:8px;">${habsHtml}</div>
       </div>
 
-      <!-- FILA INFERIOR -->
       <div style="display:flex;gap:10px;align-items:flex-start;">
 
-        <!-- PV -->
         <div style="min-width:168px;border:2px solid ${T};overflow:hidden;">
-          <div style="background:${T};color:white;font-size:7.5px;font-weight:bold;letter-spacing:1.5px;text-align:center;padding:2.5px;">PUNTOS DE VIDA</div>
+          <div style="background:${T};color:white;font-size:7.5px;font-weight:bold;letter-spacing:1.5px;text-align:center;padding:2.5px;">${t("PuntosVida")}</div>
           <div style="padding:6px 8px;font-size:8.5px;">
-            <div style="margin-bottom:5px;">Máx. <b style="font-size:13px;">${sal.pvMax.valor}</b></div>
-            <div style="display:flex;justify-content:space-between;margin-bottom:2px;"><span>Rasguño</span><span>___ – ___</span></div>
-            <div style="display:flex;justify-content:space-between;margin-bottom:2px;"><span>Herida leve</span><span><b>${nleves}</b> – 4</span></div>
-            <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>Herida grave</span><span><b>${ngraves}</b> – 2</span></div>
+            <div style="margin-bottom:5px;">${t("Max")} <b style="font-size:13px;">${sal.pvMax.valor}</b></div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:2px;"><span>${t("Rasguno")}</span><span>___ – ___</span></div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:2px;"><span>${t("HeridaLeve")}</span><span><b>${nleves}</b> – 4</span></div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>${t("HeridaGrave")}</span><span><b>${ngraves}</b> – 2</span></div>
             <div style="display:flex;justify-content:space-between;font-size:7.5px;color:${DIM};padding-bottom:2px;border-bottom:1px solid ${BRD};">
-              <b>Heridas</b><b>PD</b><b>Sanando</b>
+              <b>${t("Heridas")}</b><b>${t("PD")}</b><b>${t("Sanando")}</b>
             </div>
             <table style="width:100%;border-collapse:collapse;">${heridasFilas}</table>
             <div style="display:flex;gap:6px;margin-top:6px;font-size:7.5px;">
-              <span>${check(sal.debilitado)} DEB.</span>
-              <span>${check(sal.incapacitado)} INCAP.</span>
+              <span>${check(sal.debilitado)} ${t("DebAbrev")}</span>
+              <span>${check(sal.incapacitado)} ${t("IncapAbrev")}</span>
             </div>
           </div>
-          <div style="font-size:7px;color:${DIM};text-align:center;padding:2px;border-top:1px solid ${BRD};">Cuerpo + Tamaño + 10</div>
+          <div style="font-size:7px;color:${DIM};text-align:center;padding:2px;border-top:1px solid ${BRD};">${t("FormulaPV")}</div>
         </div>
 
-        <!-- ARMAS -->
         <div style="flex:1;">
-          ${secHdr("ARMAS")}
+          ${secHdr(t("Armas"))}
           <table style="width:100%;border-collapse:collapse;">
             <thead><tr style="font-size:7px;color:${DIM};border-bottom:1.5px solid ${T};">
-              <th style="padding:1px 3px;text-align:left;font-weight:bold;">HABILIDAD</th>
-              <th style="padding:1px 3px;font-weight:bold;">DAÑO+MD</th>
-              <th style="padding:1px 3px;font-weight:bold;">TIPO</th>
-              <th style="padding:1px 3px;font-weight:bold;">ALCANCE</th>
+              <th style="padding:1px 3px;text-align:left;font-weight:bold;">${t("ColHabilidad")}</th>
+              <th style="padding:1px 3px;font-weight:bold;">${t("ColDano")}</th>
+              <th style="padding:1px 3px;font-weight:bold;">${t("ColTipo")}</th>
+              <th style="padding:1px 3px;font-weight:bold;">${t("ColAlcance")}</th>
             </tr></thead>
             <tbody>${armasFilas}</tbody>
           </table>
         </div>
 
-        <!-- PROTECCIÓN + MD + FORTUNA -->
         <div style="min-width:176px;display:flex;flex-direction:column;gap:7px;">
           <div>
-            ${secHdr("PROTECCIÓN")}
+            ${secHdr(game.i18n.localize("TQ.General.Proteccion"))}
             <table style="width:100%;border-collapse:collapse;">
               <thead><tr style="font-size:7px;color:${DIM};border-bottom:1px solid ${BRD};">
-                <th style="padding:1px 3px;text-align:left;font-weight:bold;">ARMADURA</th>
-                <th style="padding:1px 3px;font-weight:bold;">TIPO</th>
-                <th style="padding:1px 3px;font-weight:bold;">TOTAL</th>
+                <th style="padding:1px 3px;text-align:left;font-weight:bold;">${t("ColArmadura")}</th>
+                <th style="padding:1px 3px;font-weight:bold;">${t("ColTipo")}</th>
+                <th style="padding:1px 3px;font-weight:bold;">${t("ColTotal")}</th>
               </tr></thead>
               <tbody>${armFilas}</tbody>
             </table>
             <div style="display:flex;justify-content:space-between;font-size:8px;padding:2px 3px;border-top:1px solid ${BRD};">
-              <span>Casco/Yelmo ___</span><span>Escudo ___</span>
+              <span>${t("Casco")} ___</span><span>${t("Escudo")} ___</span>
             </div>
             <div style="font-size:8px;padding:2px 3px;">
-              TOTAL ARM: <b style="color:${T};font-size:12px;">${protTotal}</b>
+              ${t("TotalArm")} <b style="color:${T};font-size:12px;">${protTotal}</b>
             </div>
           </div>
           <div style="display:flex;gap:7px;">
             <div style="flex:1;border:2px solid ${T};overflow:hidden;">
-              <div style="background:${T};color:white;font-size:6.5px;font-weight:bold;letter-spacing:0.5px;text-align:center;padding:2px;">MOD. AL DAÑO</div>
+              <div style="background:${T};color:white;font-size:6.5px;font-weight:bold;letter-spacing:0.5px;text-align:center;padding:2px;">${t("ModDano")}</div>
               <div style="padding:5px 6px;font-size:8px;">
-                <div>1M <b>${sign(deriv.mDano1m.valor)}</b></div>
-                <div>2M <b>${sign(deriv.mDano2m.valor)}</b></div>
-                <div style="font-size:6.5px;color:${DIM};margin-top:2px;">Fuerza/3</div>
+                <div>${t("MD1M")} <b>${sign(deriv.mDano1m.valor)}</b></div>
+                <div>${t("MD2M")} <b>${sign(deriv.mDano2m.valor)}</b></div>
+                <div style="font-size:6.5px;color:${DIM};margin-top:2px;">${t("FormulaMD")}</div>
               </div>
             </div>
             <div style="flex:1;border:2px solid ${T};overflow:hidden;">
-              <div style="background:${T};color:white;font-size:7px;font-weight:bold;letter-spacing:1px;text-align:center;padding:2px;">FORTUNA</div>
+              <div style="background:${T};color:white;font-size:7px;font-weight:bold;letter-spacing:1px;text-align:center;padding:2px;">${t("Fortuna")}</div>
               <div style="padding:5px 6px;text-align:center;">
                 <div style="font-size:16px;font-weight:bold;color:${T};">${fort.actual ?? 0}</div>
-                <div style="font-size:7px;color:${DIM};">Máx. ${fort.max ?? 0}</div>
-                <div style="font-size:7px;color:${DIM};">Espíritu</div>
+                <div style="font-size:7px;color:${DIM};">${t("Max")} ${fort.max ?? 0}</div>
+                <div style="font-size:7px;color:${DIM};">${t("FormulaFortuna")}</div>
               </div>
             </div>
           </div>
@@ -493,8 +461,8 @@ function buildHTMLPJ(actor, data) {
     const val = hec.verbos?.[v] ?? 0;
     return `<div style="display:flex;align-items:center;gap:2px;padding:1.5px 0;border-bottom:1px solid ${BRD};">
       ${circulo(val > 0)}
-      <span style="flex:1;font-size:8px;text-transform:capitalize;">${v}</span>
-      <span style="font-size:7px;color:${DIM};">HEC+</span>
+      <span style="flex:1;font-size:8px;">${game.i18n.localize(`TQ.Hechiceria.${v}`)}</span>
+      <span style="font-size:7px;color:${DIM};">${game.i18n.localize("TQ.Bases.Abrev.hechiceria")}+</span>
       <span style="font-size:8.5px;font-weight:bold;min-width:16px;text-align:right;">${val > 0 ? bases.hechiceria.valor + val : ""}</span>
     </div>`;
   }).join("");
@@ -503,8 +471,8 @@ function buildHTMLPJ(actor, data) {
     const val = hec.esferas?.[e] ?? 0;
     return `<div style="display:flex;align-items:center;gap:2px;padding:1.5px 0;border-bottom:1px solid ${BRD};">
       ${circulo(val > 0)}
-      <span style="flex:1;font-size:8px;text-transform:capitalize;">${e}</span>
-      <span style="font-size:7px;color:${DIM};">HEC+</span>
+      <span style="flex:1;font-size:8px;">${game.i18n.localize(`TQ.Hechiceria.${e}`)}</span>
+      <span style="font-size:7px;color:${DIM};">${game.i18n.localize("TQ.Bases.Abrev.hechiceria")}+</span>
       <span style="font-size:8.5px;font-weight:bold;min-width:16px;text-align:right;">${val > 0 ? bases.hechiceria.valor + val : ""}</span>
     </div>`;
   }).join("");
@@ -518,7 +486,7 @@ function buildHTMLPJ(actor, data) {
         <svg width="8" height="8" viewBox="0 0 8 8"><rect x="0" y="0" width="8" height="8" fill="${T}"/></svg>
         <b style="font-size:8.5px;">${esc(h.name)}</b>
       </div>
-      <div style="font-size:7.5px;color:${DIM};padding-left:11px;">Sintaxis ${sintaxis} &nbsp; Dif. ${dif} &nbsp; PM ${pm}</div>
+      <div style="font-size:7.5px;color:${DIM};padding-left:11px;">${t("Sintaxis")} ${sintaxis} &nbsp; ${t("Dif")} ${dif} &nbsp; ${t("PM")} ${pm}</div>
     </div>`;
   }).join("") + Array(Math.max(0, 6 - hechizos.length)).fill(
     `<div style="padding:4px 0;border-bottom:1px solid ${BRD};">
@@ -526,7 +494,7 @@ function buildHTMLPJ(actor, data) {
         <svg width="8" height="8" viewBox="0 0 8 8"><rect x="0" y="0" width="8" height="8" fill="${BRD}"/></svg>
         <span style="font-size:8px;color:${BRD};">——————————</span>
       </div>
-      <div style="font-size:7.5px;color:${BRD};padding-left:11px;">Sintaxis ___ &nbsp; Dif. ___ &nbsp; PM ___</div>
+      <div style="font-size:7.5px;color:${BRD};padding-left:11px;">${t("Sintaxis")} ___ &nbsp; ${t("Dif")} ___ &nbsp; ${t("PM")} ___</div>
     </div>`
   ).join("");
 
@@ -551,35 +519,32 @@ function buildHTMLPJ(actor, data) {
   const pg2 = `
     <div style="border-top:4px solid ${T};padding-top:24px;padding-bottom:24px;">
 
-      <!-- CABECERA P2 -->
       <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:12px;">
 
-        <!-- Info Personal -->
         <div style="flex:2.2;display:flex;flex-direction:column;gap:5px;">
           <div style="border:2px solid ${T};padding:3px 8px;display:flex;align-items:center;gap:6px;">
             <svg width="8" height="16" viewBox="0 0 8 16"><polygon points="8,0 0,8 8,16" fill="${T}"/></svg>
             <b style="font-size:13px;text-transform:uppercase;">${esc(actor.name)}</b>
             <svg width="8" height="16" viewBox="0 0 8 16" style="margin-left:auto;"><polygon points="0,0 8,8 0,16" fill="${T}"/></svg>
           </div>
-          ${secHdr("INFORMACIÓN PERSONAL")}
+          ${secHdr(t("InfoPersonal"))}
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:8.5px;">
-            <div>Edad <b>${esc(s.edad ?? "")}</b></div>
-            <div>Origen <b>${esc(s.origen ?? "")}</b></div>
-            <div>Profesión <b>${esc(s.profesion ?? "")}</b></div>
-            <div>Entorno <b>${esc(s.entorno ?? "")}</b></div>
+            <div>${t("Edad")} <b>${esc(s.edad ?? "")}</b></div>
+            <div>${t("Origen")} <b>${esc(s.origen ?? "")}</b></div>
+            <div>${t("Profesion")} <b>${esc(s.profesion ?? "")}</b></div>
+            <div>${t("Entorno")} <b>${esc(s.entorno ?? "")}</b></div>
           </div>
-          <div style="font-size:8.5px;">Religión <b>${esc(s.religion ?? "")}</b></div>
-          <div style="font-size:8.5px;">Idioma nativo <b>${esc(s.idiomaNativo ?? "")}</b></div>
-          <div style="font-size:7.5px;color:${DIM};">Descripción física</div>
+          <div style="font-size:8.5px;">${t("Religion")} <b>${esc(s.religion ?? "")}</b></div>
+          <div style="font-size:8.5px;">${t("IdiomaNativo")} <b>${esc(s.idiomaNativo ?? "")}</b></div>
+          <div style="font-size:7.5px;color:${DIM};">${t("DescripcionFisica")}</div>
           <div style="border:1px solid ${BRD};min-height:38px;padding:4px;font-size:8px;">${esc(s.descripcionFisica ?? "").replace(/\n/g,"<br>")}&nbsp;</div>
-          <div style="font-size:7.5px;color:${DIM};">Historia personal</div>
+          <div style="font-size:7.5px;color:${DIM};">${t("HistoriaPersonal")}</div>
           <div style="border:1px solid ${BRD};min-height:52px;padding:4px;font-size:8px;">${esc(s.historiaPersonal ?? "").replace(/\n/g,"<br>")}&nbsp;</div>
         </div>
 
-        <!-- Lealtad + Pactos + EC -->
         <div style="flex:1.8;display:flex;flex-direction:column;gap:7px;">
           <div style="border:2px solid ${T};overflow:hidden;">
-            <div style="background:${T};color:white;font-size:7.5px;font-weight:bold;letter-spacing:2px;text-align:center;padding:2.5px;">LEALTAD</div>
+            <div style="background:${T};color:white;font-size:7.5px;font-weight:bold;letter-spacing:2px;text-align:center;padding:2.5px;">${t("Lealtad")}</div>
             <div style="display:flex;justify-content:space-around;padding:7px 4px;">
               ${["caos","ley","elementos","antepasados"].map(l => {
                 const v = leal[l] ?? 0;
@@ -591,93 +556,88 @@ function buildHTMLPJ(actor, data) {
               }).join("")}
             </div>
             <div style="padding:4px 7px;font-size:8px;border-top:1px solid ${BRD};">
-              Actitud ante lo divino<br>
+              ${t("ActitudDivina")}<br>
               <div style="border-bottom:1px solid ${BRD};min-height:14px;margin-top:2px;font-size:8px;">${esc(s.actitudDivina ?? "")}</div>
             </div>
           </div>
           <div>
-            ${secHdr("PACTOS")}
+            ${secHdr(t("Pactos"))}
             <div style="font-size:8px;min-height:36px;">${esc(s.pactos ?? "").replace(/\n/g,"<br>")}&nbsp;</div>
           </div>
           <div>
-            ${secHdr("ESPÍRITU CONSAGRADO")}
-            <div style="font-size:8px;">PM: <b>${hec.espirituConsagrado ?? 0}</b> / ${caract.espiritu.valor}</div>
+            ${secHdr(t("EspirituConsagrado"))}
+            <div style="font-size:8px;">${t("PM")}: <b>${hec.espirituConsagrado ?? 0}</b> / ${caract.espiritu.valor}</div>
           </div>
         </div>
 
-        <!-- Verbos + Esferas -->
         <div style="flex:2;display:flex;flex-direction:column;gap:0;">
           <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:4px;">
-            <div style="background:${T};color:white;font-size:7.5px;font-weight:bold;letter-spacing:2px;padding:2.5px 7px;">HECHICERÍA</div>
+            <div style="background:${T};color:white;font-size:7.5px;font-weight:bold;letter-spacing:2px;padding:2.5px 7px;">${t("Hechiceria")}</div>
             <b style="font-size:13px;color:${T};">${bases.hechiceria.valor}</b>
           </div>
-          ${secHdr("VERBOS","7px")}
+          ${secHdr(game.i18n.localize("TQ.Hechiceria.Verbos"),"7px")}
           ${verbosHtml}
           <div style="margin-top:7px;">
-            ${secHdr("ESFERAS","7px")}
+            ${secHdr(game.i18n.localize("TQ.Hechiceria.Esferas"),"7px")}
             ${esferasHtml}
           </div>
         </div>
 
       </div>
 
-      <!-- FILA INFERIOR P2 -->
       <div style="display:flex;gap:10px;align-items:flex-start;">
 
-        <!-- Guías + Rasgos -->
         <div style="flex:2;display:flex;flex-direction:column;gap:4px;">
-          ${secHdr("GUÍAS INTERPRETATIVAS")}
-          <div style="display:flex;align-items:center;gap:3px;font-size:8.5px;">${circulo(!!s.motivacion)} Motivación</div>
+          ${secHdr(t("Guias"))}
+          <div style="display:flex;align-items:center;gap:3px;font-size:8.5px;">${circulo(!!s.motivacion)} ${t("Motivacion")}</div>
           <div style="border-bottom:1px solid ${BRD};min-height:14px;font-size:8px;padding:1px 2px;">${esc(s.motivacion ?? "")}</div>
-          <div style="display:flex;align-items:center;gap:3px;font-size:8.5px;margin-top:4px;">${circulo(false)} Tu mentira</div>
+          <div style="display:flex;align-items:center;gap:3px;font-size:8.5px;margin-top:4px;">${circulo(false)} ${t("TuMentira")}</div>
           <div style="border-bottom:1px solid ${BRD};min-height:14px;"></div>
-          <div style="font-size:8px;color:${DIM};margin-top:4px;font-weight:bold;">Pasiones</div>
-          <div style="font-size:8px;display:flex;align-items:center;gap:3px;">${circulo(!!s.pasionAmor)} AMOR ${esc(s.pasionAmor ?? "")}</div>
+          <div style="font-size:8px;color:${DIM};margin-top:4px;font-weight:bold;">${t("Pasiones")}</div>
+          <div style="font-size:8px;display:flex;align-items:center;gap:3px;">${circulo(!!s.pasionAmor)} ${t("Amor")} ${esc(s.pasionAmor ?? "")}</div>
           <div style="border-bottom:1px solid ${BRD};height:12px;"></div>
-          <div style="font-size:8px;display:flex;align-items:center;gap:3px;">${circulo(!!s.pasionOdio)} ODIO ${esc(s.pasionOdio ?? "")}</div>
+          <div style="font-size:8px;display:flex;align-items:center;gap:3px;">${circulo(!!s.pasionOdio)} ${t("Odio")} ${esc(s.pasionOdio ?? "")}</div>
           <div style="border-bottom:1px solid ${BRD};height:12px;"></div>
-          <div style="font-size:8px;color:${DIM};margin-top:4px;">Personalidad. Rasgos Positivos</div>
+          <div style="font-size:8px;color:${DIM};margin-top:4px;">${t("RasgosPositivos")}</div>
           <div style="font-size:8px;display:flex;align-items:center;gap:3px;">${circulo(!!s.rasgoPos1)} ${esc(s.rasgoPos1 ?? "")}</div>
           <div style="border-bottom:1px solid ${BRD};height:12px;"></div>
           <div style="font-size:8px;display:flex;align-items:center;gap:3px;">${circulo(!!s.rasgoPos2)} ${esc(s.rasgoPos2 ?? "")}</div>
           <div style="border-bottom:1px solid ${BRD};height:12px;"></div>
-          <div style="font-size:8px;color:${DIM};margin-top:4px;">Personalidad. Rasgos Negativos</div>
+          <div style="font-size:8px;color:${DIM};margin-top:4px;">${t("RasgosNegativos")}</div>
           <div style="font-size:8px;display:flex;align-items:center;gap:3px;">${circulo(!!s.rasgoNeg1)} ${esc(s.rasgoNeg1 ?? "")}</div>
           <div style="border-bottom:1px solid ${BRD};height:12px;"></div>
           <div style="font-size:8px;display:flex;align-items:center;gap:3px;">${circulo(!!s.rasgoNeg2)} ${esc(s.rasgoNeg2 ?? "")}</div>
           <div style="border-bottom:1px solid ${BRD};height:12px;"></div>
-          ${secLine("RASGOS PP")}
+          ${secLine(t("RasgosPP"))}
           ${rasgosHtml}
         </div>
 
-        <!-- Equipamiento -->
         <div style="flex:2;display:flex;flex-direction:column;gap:3px;">
           <div style="display:flex;align-items:baseline;justify-content:space-between;">
-            ${secHdr("EQUIPAMIENTO")}
-            <span style="font-size:7.5px;font-weight:bold;color:${DIM};">Carga</span>
+            ${secHdr(t("Equipamiento"))}
+            <span style="font-size:7.5px;font-weight:bold;color:${DIM};">${t("Carga")}</span>
           </div>
           ${equipoHtml}
           <div style="margin-top:5px;padding-top:4px;border-top:1px solid ${BRD};font-size:8.5px;">
-            Dinero <b>${esc(s.dinero ?? "_____")}</b>
+            ${t("Dinero")} <b>${esc(s.dinero ?? "_____")}</b>
           </div>
           <div style="font-size:8.5px;display:flex;justify-content:space-between;">
-            <span>Estorbo <b>${esc(s.estorboTotal ?? "___")}</b></span>
-            <span>Total <b style="color:${T};font-size:12px;">${esc(s.cargaTotal ?? "___")}</b></span>
+            <span>${t("Estorbo")} <b>${esc(s.estorboTotal ?? "___")}</b></span>
+            <span>${t("Total")} <b style="color:${T};font-size:12px;">${esc(s.cargaTotal ?? "___")}</b></span>
           </div>
-          ${secLine("NOTAS")}
+          ${secLine(t("Notas"))}
           <div style="flex:1;border:1px solid ${BRD};padding:6px;font-size:8px;min-height:80px;">${esc(s.notas ?? "").replace(/\n/g,"<br>")}&nbsp;</div>
         </div>
 
-        <!-- Hechizos + PM -->
         <div style="flex:2.5;display:flex;flex-direction:column;gap:3px;">
-          ${secHdr("HECHIZOS")}
+          ${secHdr(t("Hechizos"))}
           ${hechizosHtml2}
           <div style="border:2px solid ${T};overflow:hidden;margin-top:8px;">
-            <div style="background:${T};color:white;font-size:7.5px;font-weight:bold;letter-spacing:1.5px;text-align:center;padding:2.5px;">PUNTOS DE MAGIA</div>
+            <div style="background:${T};color:white;font-size:7.5px;font-weight:bold;letter-spacing:1.5px;text-align:center;padding:2.5px;">${t("PuntosMagia")}</div>
             <div style="padding:8px;text-align:center;">
               <div style="font-size:22px;font-weight:bold;color:${T};">${hec.pmActual ?? 0}</div>
-              <div style="font-size:8px;">Máx. <b>${hec.pmMax ?? 0}</b></div>
-              <div style="font-size:7px;color:${DIM};">Espíritu x2</div>
+              <div style="font-size:8px;">${t("Max")} <b>${hec.pmMax ?? 0}</b></div>
+              <div style="font-size:7px;color:${DIM};">${t("FormulaPM")}</div>
             </div>
           </div>
         </div>

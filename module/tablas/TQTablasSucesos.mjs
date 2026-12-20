@@ -1,19 +1,48 @@
+import { TQRoll } from "../rolls/TQRoll.mjs";
+
+const TABLA_TRASTORNOS = "Compendium.tierras-quebradas.tablas-sucesos.RollTable.m83QjhZ6lEDEjP0e";
+
 export const TABLA_COMPLICACIONES_MELE = [
-  { range: [1, 2], text: "Golpeas a un amigo cercano (impacto con 0 éxitos). Si no hay nadie cerca, vuelve a tirar." }, { range: [3, 3], text: "Sin resuello. Quedas <strong>Debilitado</strong> este turno y el siguiente." }, { range: [4, 4], text: "Vista nublada (sangre o sudor en los ojos). −2 a tu próxima tirada." }, { range: [5, 7], text: "Te expones con torpeza. El oponente tiene <strong>+2</strong> en su próxima acción contra ti." }, { range: [8, 10], text: "Tropiezas y caes al suelo." }, { range: [11, 11], text: "Se te cae una pieza de armadura. Resta 1 a tu Protección hasta recuperarla." }, { range: [12, 14], text: "Se te cae el arma, queda clavada en algo, o pierdes un objeto del equipo." }, { range: [15, 15], text: "Distracción seria. Tu oponente se beneficia de una <strong>Proeza</strong>." }, { range: [16, 17], text: "El arma se rompe. Si es un arma natural, recibes tanto daño como tu MD." }, { range: [18, 19], text: "Te hieres con tu propia arma o el entorno. Sufres <strong>1d6 PD</strong> (contundente)." }, { range: [20, 20], text: "<strong>Desastre.</strong> Tira dos veces en esta tabla." }
+  { range: [1, 2], clave: "Mele.1" }, { range: [3, 3], clave: "Mele.2" }, { range: [4, 4], clave: "Mele.3" }, { range: [5, 7], clave: "Mele.4" }, { range: [8, 10], clave: "Mele.5" }, { range: [11, 11], clave: "Mele.6" }, { range: [12, 14], clave: "Mele.7" }, { range: [15, 15], clave: "Mele.8" }, { range: [16, 17], clave: "Mele.9" }, { range: [18, 19], clave: "Mele.10" }, { range: [20, 20], clave: "Mele.11" }
 ];
 
 export const TABLA_COMPLICACIONES_MAGIA = [
-  { range: [1, 2], text: "Punzadas de dolor. Quedas <strong>Debilitado</strong> este turno y el siguiente." }, { range: [3, 3], text: "Horrendas visiones. <strong>Incapacitado</strong> durante 1d6 turnos." }, { range: [4, 4], text: "Invocación. Aparece una criatura menor (no hostil, pero problemática)." }, { range: [5, 6], text: "Error. El hechizo afecta a un blanco distinto del elegido." }, { range: [7, 7], text: "Trastorno. Tirada de <strong>Espíritu</strong> (dif. 12) o adquiere trastorno mental." }, { range: [8, 9], text: "Rebosamiento. Pierdes el <strong>doble de los PM</strong> previstos para el hechizo." }, { range: [10, 11], text: "Disrupción. Hemorragias internas: sufres una herida de <strong>1d3 PD</strong>." }, { range: [12, 12], text: "Deformación. Una parte del cuerpo sufre una deformación permanente." }, { range: [13, 13], text: "Incapacitación mágica. No puedes lanzar conjuros durante <strong>una hora</strong>." }, { range: [14, 14], text: "Pulsión. Sientes la necesidad de lanzar otro conjuro al turno siguiente." }, { range: [15, 15], text: "Explosión de luz. Todos los presentes (menos tú) quedan <strong>cegados 1 turno</strong>." }, { range: [16, 16], text: "Mermado. Adquieres una debilidad mágica al azar durante una hora." }, { range: [17, 17], text: "Crujido espaciotemporal. Todos los presentes reciben una herida de PD igual a los PM gastados." }, { range: [18, 18], text: "Grieta. Se abre un portal a otro plano. Tirada de <strong>Fuerza</strong> (dif. 12) para no ser absorbido." }, { range: [19, 19], text: "Fugacidad. El hechizo dura solo 1 turno. Si falló, pierde 1 PM adicional." }, { range: [20, 20], text: "<strong>Desastre.</strong> Tira dos veces en esta tabla." }
+  { range: [1, 2], clave: "Magia.1" }, { range: [3, 3], clave: "Magia.2" }, { range: [4, 4], clave: "Magia.3" }, { range: [5, 6], clave: "Magia.4" }, { range: [7, 7], accion: "trastorno", clave: "Magia.5" }, { range: [8, 9], clave: "Magia.6" }, { range: [10, 11], clave: "Magia.7" }, { range: [12, 12], clave: "Magia.8" }, { range: [13, 13], clave: "Magia.9" }, { range: [14, 14], clave: "Magia.10" }, { range: [15, 15], clave: "Magia.11" }, { range: [16, 16], clave: "Magia.12" }, { range: [17, 17], accion: "crujido", clave: "Magia.13" }, { range: [18, 18], accion: "grieta", clave: "Magia.14" }, { range: [19, 19], clave: "Magia.15" }, { range: [20, 20], clave: "Magia.16" }
 ];
 
-export async function tirarComplicacion(tabla, actor) {
+function botonComplicacion(entrada, actor, pm) {
+  if (entrada?.accion === "trastorno") return `<button type="button" class="tq-complicacion-trastorno" data-actor-id="${actor?.uuid ?? ""}">${game.i18n.localize("TQ.Tablas.BotonTrastorno")}</button>`;
+  if (entrada?.accion === "grieta") return `<button type="button" class="tq-complicacion-grieta">${game.i18n.localize("TQ.Tablas.BotonGrieta")}</button>`;
+  if (entrada?.accion === "crujido" && pm != null) return `<p><strong>${game.i18n.format("TQ.Tablas.CrujidoPD", { pd: pm })}</strong></p>
+    <p class="hint">${game.i18n.localize("TQ.Tablas.CrujidoAyuda")}</p>
+    <button type="button" class="tq-complicacion-crujido" data-pd="${pm}">${game.i18n.format("TQ.Tablas.BotonCrujido", { pd: pm })}</button>`;
+  return "";
+}
+
+export async function tirarTrastorno(actor) {
+  const tabla = await fromUuid(TABLA_TRASTORNOS);
+  if (!tabla) return ui.notifications.warn(game.i18n.localize("TQ.Tablas.SinTablaTrastornos"));
+  const { roll, results } = await tabla.roll();
+  const resultado = results[0];
+  const modo = TQRoll._rollModeData();
+  if (game.dice3d) await game.dice3d.showForRoll(roll, game.user, true, modo.whisper ?? null, modo.blind ?? false);
+  const content = `<div class="tq-result-card complicacion">
+    <div class="tq-card-titulo">${game.i18n.format("TQ.Tablas.TrastornoTitulo", { num: roll.total })}</div>
+    <hr/>
+    <p><strong>${resultado?.name ?? ""}.</strong> ${resultado?.description ?? ""}</p>
+  </div>`;
+  await ChatMessage.create({ speaker: actor ? ChatMessage.getSpeaker({ actor }) : ChatMessage.getSpeaker(), content, ...modo });
+}
+
+export async function tirarComplicacion(tabla, actor, { pm = null } = {}) {
   const roll = await new Roll("1d20").evaluate();
   const num = roll.total;
   const entrada = tabla.find(e => num >= e.range[0] && num <= e.range[1]);
   const content = `<div class="tq-result-card complicacion">
     <div class="tq-card-titulo">${game.i18n.format("TQ.Tablas.ComplicacionTitulo", { num })}</div>
     <hr/>
-    <p>${entrada?.text ?? game.i18n.localize("TQ.Tablas.ResultadoDesconocido")}</p>
+    <p>${game.i18n.localize(entrada ? `TQ.Tablas.Complicacion.${entrada.clave}` : "TQ.Tablas.ResultadoDesconocido")}</p>
+    ${botonComplicacion(entrada, actor, pm)}
   </div>`;
   if (game.dice3d) await game.dice3d.showForRoll(roll, game.user, true, null, false);
   await ChatMessage.create({

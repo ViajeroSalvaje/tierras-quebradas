@@ -25,9 +25,14 @@ export class ArtefactoSheet extends BaseItemSheet {
 
   _activeTab = "datos";
 
+  _vmGastado({ poderes = this.item.system.poderes, habs = this.item.system.habilidadesSostenidas } = {}) {
+    return [...(poderes ?? []), ...(habs ?? [])].reduce((suma, p) => suma + (p.vm ?? 0), 0);
+  }
+
   async _prepareContext() {
     const s = this.item.system;
     const poderes = s.poderes ?? [];
+    const vmGastado = this._vmGastado();
     let objetoBase = null;
     if (s.objetoBase?._itemData) {
       const b = s.objetoBase._itemData.system ?? {};
@@ -37,11 +42,12 @@ export class ArtefactoSheet extends BaseItemSheet {
       item: this.item,
       system: s,
       cssClass: this.options.classes.join(" "),
-      vmRestante: (s.valorMagico ?? 0) - (s.vmGastado ?? 0),
+      vmGastado,
+      vmRestante: (s.valorMagico ?? 0) - vmGastado,
       pmMax: (s.espiritu ?? 0) * 2,
       poderesHechizos: poderes.map((p, i) => ({ ...p, _idx: i, abrible: !!(p.uuid || p._itemData) })).filter(p => p.tipo === "hechizo"),
-      poderesRasgos:   poderes.map((p, i) => ({ ...p, _idx: i, abrible: !!(p.uuid || p._itemData) })).filter(p => p.tipo === "rasgo"),
-      habsSostenidas:  (s.habilidadesSostenidas ?? []).map((h, i) => ({ ...h, _idx: i, abrible: !!(h.uuid || h._itemData) })),
+      poderesRasgos: poderes.map((p, i) => ({ ...p, _idx: i, abrible: !!(p.uuid || p._itemData) })).filter(p => p.tipo === "rasgo"),
+      habsSostenidas: (s.habilidadesSostenidas ?? []).map((h, i) => ({ ...h, _idx: i, abrible: !!(h.uuid || h._itemData) })),
       objetoBase
     };
   }
@@ -116,7 +122,7 @@ export class ArtefactoSheet extends BaseItemSheet {
         const idx = parseInt(ev.currentTarget.dataset.idx);
         const poderes = foundry.utils.deepClone(this.item.system.poderes ?? []);
         poderes.splice(idx, 1);
-        this.item.update({ "system.poderes": poderes, "system.vmGastado": poderes.reduce((s, p) => s + (p.vm ?? 0), 0) });
+        this.item.update({ "system.poderes": poderes, "system.vmGastado": this._vmGastado({ poderes }) });
       });
     });
 
@@ -129,23 +135,23 @@ export class ArtefactoSheet extends BaseItemSheet {
 
         const token = canvas.tokens?.controlled[0];
         const actor = token?.actor;
-        if (!actor) { ui.notifications.warn("Selecciona el portador del artefacto en el tablero."); return; }
+        if (!actor) { ui.notifications.warn(game.i18n.localize("TQ.Artefacto.SeleccionaPortador")); return; }
 
         if (!estaAlineadoConLey(actor)) {
-          ui.notifications.warn(`La virtud no responde — ${actor.name} no está alineado con la Ley (PL Ley debe superar en ≥10 al resto).`);
+          ui.notifications.warn(game.i18n.format("TQ.Artefacto.NoAlineadoDetalle", { nombre: actor.name }));
           return;
         }
 
         const pmActual = this.item.system.pm ?? 0;
         if (pmCoste > 0 && pmActual < pmCoste) {
-          ui.notifications.warn(`PM insuficiente. El artefacto necesita ${pmCoste} PM pero solo le quedan ${pmActual}.`);
+          ui.notifications.warn(game.i18n.format("TQ.Artefacto.PMInsuficiente", { coste: pmCoste, actual: pmActual }));
           return;
         }
 
         if (pmCoste > 0) await this.item.update({ "system.pm": pmActual - pmCoste });
 
         ChatMessage.create({
-          content: `<div class="tq-result-card"><p style="text-align:center;font-weight:bold;">${this.item.name}</p><hr><p><em>${poder.nombre}</em> se activa automáticamente.${pmCoste > 0 ? ` (−${pmCoste} PM)` : ""}</p></div>`,
+          content: `<div class="tq-result-card"><p style="text-align:center;font-weight:bold;">${this.item.name}</p><hr><p>${game.i18n.format("TQ.Artefacto.ActivaAuto", { poder: poder.nombre })}${pmCoste > 0 ? ` (−${pmCoste} PM)` : ""}</p></div>`,
           speaker: ChatMessage.getSpeaker({ actor })
         });
       });
@@ -167,7 +173,7 @@ export class ArtefactoSheet extends BaseItemSheet {
         const poderes = foundry.utils.deepClone(this.item.system.poderes ?? []);
         if (poderes.some(p => p.uuid === data.uuid)) return;
         poderes.push({ uuid: data.uuid, ...construir(item) });
-        await this.item.update({ "system.poderes": poderes, "system.vmGastado": poderes.reduce((s, p) => s + (p.vm ?? 0), 0) });
+        await this.item.update({ "system.poderes": poderes, "system.vmGastado": this._vmGastado({ poderes }) });
       });
     };
 
@@ -175,14 +181,14 @@ export class ArtefactoSheet extends BaseItemSheet {
       ".hechizos-dropzone",
       item => item.type === "hechizo",
       item => { const dif = item.system.dificultad ?? 15; return { nombre: item.name, vm: dif <= 10 ? 1 : dif <= 15 ? 2 : dif <= 20 ? 3 : 4, tipo: "hechizo", pmCoste: item.system.pmCoste || 0 }; },
-      "Solo se pueden añadir hechizos aquí."
+      game.i18n.localize("TQ.Artefacto.SoloHechizos")
     );
 
     registrarDropzone(
       ".rasgos-dropzone",
       item => item.type === "caracteristicaBestiario" && item.system.tipo === "rasgo",
       item => ({ nombre: item.name, vm: item.system.vm || 0, tipo: "rasgo", pmCoste: 0 }),
-      "Solo se pueden añadir rasgos de bestiario aquí."
+      game.i18n.localize("TQ.Artefacto.SoloRasgos")
     );
 
     el.querySelectorAll(".habilidad-borrar").forEach(a => {
@@ -190,40 +196,40 @@ export class ArtefactoSheet extends BaseItemSheet {
         const idx = parseInt(ev.currentTarget.dataset.idx);
         const habs = foundry.utils.deepClone(this.item.system.habilidadesSostenidas ?? []);
         habs.splice(idx, 1);
-        this.item.update({ "system.habilidadesSostenidas": habs });
+        this.item.update({ "system.habilidadesSostenidas": habs, "system.vmGastado": this._vmGastado({ habs }) });
       });
     });
 
     el.querySelector(".usar-sosten")?.addEventListener("click", async () => {
       const s = this.item.system;
       const pmDisponible = s.pm ?? 0;
-      if (pmDisponible < 1) { ui.notifications.warn("El artefacto no tiene PM disponibles."); return; }
+      if (pmDisponible < 1) { ui.notifications.warn(game.i18n.localize("TQ.Artefacto.SinPM")); return; }
 
       const token = canvas.tokens?.controlled[0];
       const actor = token?.actor;
-      if (!actor) { ui.notifications.warn("Selecciona el portador del artefacto en el tablero."); return; }
+      if (!actor) { ui.notifications.warn(game.i18n.localize("TQ.Artefacto.SeleccionaPortador")); return; }
 
       if (!estaAlineadoConLey(actor)) {
-        ui.notifications.warn(`La virtud no responde — ${actor.name} no está alineado con la Ley (PL Ley debe superar en ≥10 al resto).`);
+        ui.notifications.warn(game.i18n.format("TQ.Artefacto.NoAlineadoDetalle", { nombre: actor.name }));
         return;
       }
 
       const maximo = Math.min(5, pmDisponible);
       const pmGastar = await DialogV2.prompt({
-        window: { title: "Usar Sostén" },
+        window: { title: game.i18n.localize("TQ.Artefacto.UsarSosten") },
         content: `<form><div class="form-group" style="padding:8px;">
-          <p>Bonificador a <strong>${s.sosten || "la habilidad apoyada"}</strong>${s.tipoObjeto ? ` (${s.tipoObjeto})` : ""}.</p>
-          <p style="font-size:12px;color:var(--tq-text-dim);">1 PM = +1 al resultado · declara antes de tirar · máx. ${maximo}</p>
-          <label style="margin-top:8px;display:block;">PM a gastar</label>
+          <p>${game.i18n.format("TQ.Artefacto.SostenBonificador", { habilidad: s.sosten || game.i18n.localize("TQ.Artefacto.LaHabilidadApoyada") })}${s.tipoObjeto ? ` (${s.tipoObjeto})` : ""}.</p>
+          <p style="font-size:12px;color:var(--tq-text-dim);">${game.i18n.format("TQ.Artefacto.SostenRegla", { maximo })}</p>
+          <label style="margin-top:8px;display:block;">${game.i18n.localize("TQ.Artefacto.PMGastar")}</label>
           <input type="number" name="pmGastar" min="1" max="${maximo}" value="1" autofocus style="width:60px;" />
         </div></form>`,
-        ok: { label: "Confirmar", callback: (_ev, btn) => parseInt(btn.form.elements.pmGastar?.value) || 1 }
+        ok: { label: game.i18n.localize("TQ.Botones.Confirmar"), callback: (_ev, btn) => parseInt(btn.form.elements.pmGastar?.value) || 1 }
       });
       if (!pmGastar) return;
       const gasto = Math.max(1, Math.min(maximo, pmGastar));
       await this.item.update({ "system.pm": pmDisponible - gasto });
       ChatMessage.create({
-        content: `<div class="tq-result-card"><p style="text-align:center;font-weight:bold;">${this.item.name}</p><hr><p>Sostén activo: <strong>+${gasto} a ${s.sosten || "habilidad apoyada"}</strong> hasta la siguiente tirada.${s.tipoObjeto ? ` <em>(${s.tipoObjeto})</em>` : ""} (−${gasto} PM)</p></div>`,
+        content: `<div class="tq-result-card"><p style="text-align:center;font-weight:bold;">${this.item.name}</p><hr><p>${game.i18n.format("TQ.Artefacto.SostenActivo", { gasto, habilidad: s.sosten || game.i18n.localize("TQ.Artefacto.HabilidadApoyada") })}${s.tipoObjeto ? ` <em>(${s.tipoObjeto})</em>` : ""} (−${gasto} PM)</p></div>`,
         speaker: ChatMessage.getSpeaker({ actor })
       });
     });

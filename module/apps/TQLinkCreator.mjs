@@ -1,6 +1,8 @@
 import { HABILIDADES_OPCIONES } from "../helpers/habilidades.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
+const opcion = (key, clave) => ({ key, get label() { return game.i18n.localize(clave); } });
+const opciones = (grupo, claves) => claves.map(key => opcion(key, `${grupo}.${key}`));
 
 export class TQLinkCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
@@ -22,49 +24,12 @@ export class TQLinkCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   #jugadorId = "";
 
   static OPCIONES = {
-    caracteristica: [
-      { key: "cuerpo", label: "Cuerpo" },
-      { key: "mente", label: "Mente" },
-      { key: "espiritu", label: "Espíritu" },
-      { key: "atractivo", label: "Atractivo" },
-      { key: "tamano", label: "Tamaño" },
-      { key: "fuerza", label: "Fuerza" }
-    ],
-    base: [
-      { key: "agilidad", label: "Agilidad" },
-      { key: "comunicacion", label: "Comunicación" },
-      { key: "cultura", label: "Cultura" },
-      { key: "percepcion", label: "Percepción" },
-      { key: "tecnica", label: "Técnica" },
-      { key: "vigor", label: "Vigor" }
-    ],
+    caracteristica: opciones("TQ.Caracteristicas", ["cuerpo", "mente", "espiritu", "atractivo", "tamano", "fuerza"]),
+    base: opciones("TQ.Bases", ["agilidad", "comunicacion", "cultura", "percepcion", "tecnica", "vigor"]),
     habilidad: HABILIDADES_OPCIONES.map(h => ({ key: h.clave, label: h.label })),
-    hechiceria: [
-      { key: "hechiceria", label: "Hechicería" },
-      { key: "fortuna", label: "Fortuna" }
-    ],
-    verbo: [
-      { key: "aumentar", label: "Aumentar" },
-      { key: "conocer", label: "Conocer" },
-      { key: "disminuir", label: "Disminuir" },
-      { key: "dirigir", label: "Dirigir" },
-      { key: "inhibir", label: "Inhibir" },
-      { key: "invocar", label: "Invocar" },
-      { key: "modificar", label: "Modificar" },
-      { key: "transformar", label: "Transformar" }
-    ],
-    esfera: [
-      { key: "agua", label: "Agua" },
-      { key: "aire", label: "Aire" },
-      { key: "fuego", label: "Fuego" },
-      { key: "tierra", label: "Tierra" },
-      { key: "cuerpo", label: "Cuerpo" },
-      { key: "espiritu", label: "Espíritu" },
-      { key: "mente", label: "Mente" },
-      { key: "planta", label: "Planta" },
-      { key: "caos", label: "Caos" },
-      { key: "ley", label: "Ley" }
-    ]
+    hechiceria: [opcion("hechiceria", "TQ.Bases.hechiceria"), opcion("fortuna", "TQ.Recursos.fortuna")],
+    verbo: opciones("TQ.Hechiceria", ["aumentar", "conocer", "disminuir", "dirigir", "inhibir", "invocar", "modificar", "transformar"]),
+    esfera: opciones("TQ.Hechiceria", ["agua", "aire", "fuego", "tierra", "cuerpo", "espiritu", "mente", "planta", "caos", "ley"])
   };
 
   async _prepareContext() {
@@ -77,18 +42,11 @@ export class TQLinkCreator extends HandlebarsApplicationMixin(ApplicationV2) {
       rollMode: this.#rollMode,
       jugadorId: this.#jugadorId,
       tipos: [
-        { key: "caracteristica", label: "Característica" },
-        { key: "base", label: "Base de Habilidad" },
-        { key: "habilidad", label: "Habilidad" },
-        { key: "hechiceria", label: "Hechicería y Fortuna" },
-        { key: "verbo", label: "Verbo" },
-        { key: "esfera", label: "Esfera" }
+        ...["caracteristica", "base", "habilidad", "hechiceria", "verbo", "esfera"].map(key => ({ key, label: game.i18n.localize(`TQ.Enlace.Tipo.${key}`) }))
       ],
       opciones: TQLinkCreator.OPCIONES[this.#tipo] ?? [],
       rollModes: [
-        { key: "publicroll", label: "Pública" },
-        { key: "gmroll", label: "Privada" },
-        { key: "blindroll", label: "Oculta" }
+        ...["publicroll", "gmroll", "blindroll"].map(key => ({ key, label: game.i18n.localize(`TQ.Enlace.Modo.${key}`) }))
       ],
       jugadores
     };
@@ -133,7 +91,7 @@ export class TQLinkCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     const mod = this.#modificador;
     const label = TQLinkCreator.OPCIONES[tipo]?.find(o => o.key === valor)?.label ?? valor;
     const modStr = mod !== 0 ? `, ${mod > 0 ? "+" : ""}${mod}` : "";
-    return `<a class="tq-roll-link" data-tipo="${tipo}" data-valor="${valor}" data-dificultad="${dif}" data-modificador="${mod}" data-rollmode="${this.#rollMode}">${label} (Dif. ${dif}${modStr})</a>`;
+    return `<a class="tq-roll-link" data-tipo="${tipo}" data-valor="${valor}" data-dificultad="${dif}" data-modificador="${mod}" data-rollmode="${this.#rollMode}">${game.i18n.format("TQ.Enlace.Texto", { label, dif, mod: modStr })}</a>`;
   }
 
   async _enviarChat(aJugador) {
@@ -186,11 +144,11 @@ export class TQLinkCreator extends HandlebarsApplicationMixin(ApplicationV2) {
       case "hechiceria":
         if (valor === "fortuna") return {
           puntuacion: sys.fortuna?.actual ?? 0,
-          etiqueta: "Fortuna"
+          etiqueta: game.i18n.localize("TQ.Recursos.fortuna")
         };
         return {
           puntuacion: sys.bases?.hechiceria?.valor ?? 0,
-          etiqueta: "Hechicería"
+          etiqueta: game.i18n.localize("TQ.Bases.hechiceria")
         };
       case "verbo": {
         const baseHech = sys.bases?.hechiceria?.valor ?? 0;

@@ -1,12 +1,17 @@
 import { TQRoll } from "../rolls/TQRoll.mjs";
+import { espirituConsagradoTotal, puedeSerPermanente } from "../helpers/permanentes.mjs";
+import { numCriticos, textoCriticosHechizo } from "../helpers/criticoHechizo.mjs";
+import { estadosDesdeSalud } from "../helpers/estadosSalud.mjs";
 import { tirarComplicacion, TABLA_COMPLICACIONES_MAGIA } from "../tablas/TQTablasSucesos.mjs";
-import { ARMA_A_HABILIDAD_PNJ } from "../helpers/habilidades.mjs";
-import { tqRound } from "../helpers/utils.mjs";
+import { ARMA_A_HABILIDAD_PNJ, claveHabilidad } from "../helpers/habilidades.mjs";
+import { tqRound, actorDe, modDanhoArma } from "../helpers/utils.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 
+const nombreLealtad = r => game.i18n.localize(`TQ.Lealtad.${r}`);
+const botonLealtad = (lealtad, r) => lealtad[r] ? `${nombreLealtad(r)} — ${lealtad[r]}` : nombreLealtad(r);
+
 export class TQActor extends Actor {
-  // Habilidades especializadas
   static HABILIDADES_ESPECIALIZADAS = new Set([
     "academia", "conocimientoMagico", "estrategia", "multiverso", "pociones", "suenhos", "artesania", "forzarCerraduras", "arco", "honda", "nadar", "navegacion", "manejarBotes", "actuacion", "medicina", "idioma1", "idioma2", "idioma3"
   ]);
@@ -26,7 +31,7 @@ export class TQActor extends Actor {
         this._calcularEstorbo();
         if (this.system.habilidades) this._calcularTotalesHabilidades();
       }
-      if (this.system.hechiceria)          this.updatePM();
+      if (this.system.hechiceria) this.updatePM();
       if (this.system.hechiceria && this.type === "pj") this._derivarModsMagia();
       if (this.system.fortuna !== undefined) this._calcularFortuna();
     } catch(e) {
@@ -34,10 +39,14 @@ export class TQActor extends Actor {
     }
   }
 
+  fuerzaFormula() {
+    const c = this.system.caracteristicas;
+    return Math.max(3, c.cuerpo.valor + c.tamano.valor);
+  }
+
   updateFuerza() {
-    const cuerpo = this.system.caracteristicas.cuerpo.valor;
-    const tamano = this.system.caracteristicas.tamano.valor;
-    this.system.derivadas.fuerza.valor = Math.max(3, cuerpo + tamano);
+    const fija = this.system.derivadas.fuerzaFija;
+    this.system.derivadas.fuerza.valor = typeof fija === "number" ? fija : this.fuerzaFormula();
   }
 
   calcBases() {
@@ -56,38 +65,43 @@ export class TQActor extends Actor {
     this.system.bases.tecnica.valor = tqRound((men + cue) / 2);
   }
 
+  pvMaxFormula() {
+    const fuerza = this.system.derivadas.fuerza.valor;
+    return this.system.caracteristicas.tamano.valor === -5 ? fuerza : fuerza + 10;
+  }
+
+  async fijarPvMax(texto) {
+    const n = parseInt(String(texto).trim());
+    const fijo = Number.isNaN(n) || n === this.pvMaxFormula() ? null : n;
+    return this.update({ "system.salud.pvMaxFijo": fijo });
+  }
+
   updateSalud() {
-    const cuerpo = this.system.caracteristicas.cuerpo.valor;
-    const tamano = this.system.caracteristicas.tamano.valor;
-    const pvMax = tamano === -5
-      ? this.system.derivadas.fuerza.valor
-      : cuerpo + tamano + 10;
+    const fijo = this.system.salud.pvMaxFijo;
+    const pvMax = typeof fijo === "number" ? fijo : this.pvMaxFormula();
     this.system.salud.pvMax.valor = pvMax;
-    this.system.salud.pvRagunos.valor = tqRound(pvMax / 5);
     this.system.salud.pvLeve.valor = Math.floor(Math.floor(pvMax / 2) / 2);
+    this.system.salud.pvRagunos.valor = Math.max(0, this.system.salud.pvLeve.valor - 1);
     this.system.salud.pvGrave.valor = Math.floor(pvMax / 2);
   }
 
   _calcularUmbralesSalud() {
     const pvMax = this.system.salud.pvMax?.valor ?? 0;
-    this.system.salud.pvRagunos.valor = tqRound(pvMax / 5);
     this.system.salud.pvLeve.valor = Math.floor(Math.floor(pvMax / 2) / 2);
+    this.system.salud.pvRagunos.valor = Math.max(0, this.system.salud.pvLeve.valor - 1);
     this.system.salud.pvGrave.valor = Math.floor(pvMax / 2);
   }
 
+  mDanoFormula() {
+    const md1m = tqRound(this.system.derivadas.fuerza.valor / 3);
+    return [md1m, md1m + (md1m >= 10 ? 3 : md1m >= 5 ? 2 : 1)];
+  }
+
   calcMD() {
-    const fuerza = this.system.derivadas.fuerza.valor;
-    const md1mBase = tqRound(fuerza / 3);
-    let md2mBase;
-    if (md1mBase >= 10) {
-      md2mBase = md1mBase + 3;
-    } else if (md1mBase >= 5) {
-      md2mBase = md1mBase + 2;
-    } else {
-      md2mBase = md1mBase + 1;
-    }
-    this.system.derivadas.mDano1m.valor = md1mBase + (this.system.derivadas.mDano1mExtra ?? 0);
-    this.system.derivadas.mDano2m.valor = md2mBase + (this.system.derivadas.mDano2mExtra ?? 0);
+    const d = this.system.derivadas;
+    const [md1m, md2m] = this.mDanoFormula();
+    d.mDano1m.valor = (typeof d.mDano1mFijo === "number" ? d.mDano1mFijo : md1m) + (d.mDano1mExtra ?? 0);
+    d.mDano2m.valor = (typeof d.mDano2mFijo === "number" ? d.mDano2mFijo : md2m) + (d.mDano2mExtra ?? 0);
   }
 
   _calcularEstorbo() {
@@ -124,20 +138,14 @@ export class TQActor extends Actor {
       const estorboCanon = TQActor.ESTORBO_HABILIDADES[clave];
       if (estorboCanon !== undefined) hab.estorbo = estorboCanon;
       const baseValor = bases[hab.base]?.valor ?? 0;
-      hab.total = baseValor + (hab.nivel ?? 0) + (hab.puntosFijos ?? 0);
+      hab.total = baseValor + (hab.nivel ?? 0);
     }
   }
 
   updatePM() {
     const espiritu = this.system.caracteristicas.espiritu.valor;
     this.system.hechiceria.pmMax = espiritu * 2;
-    const espHechizos = this.items
-      .filter(i => i.type === "hechizo" && i.system.permanent)
-      .reduce((s, i) => s + (i.system.pmCoste || 1), 0);
-    const espSintonizados = this.items
-      .filter(i => i.type === "objetoMagico" && i.system.equipped !== false && i.system.categoria === "encantado" && i.system.sintonizado)
-      .reduce((s, i) => s + (i.system.sintonizacion || 0), 0);
-    this.system.hechiceria.espirituConsagrado = espHechizos + espSintonizados;
+    this.system.hechiceria.espirituConsagrado = espirituConsagradoTotal(this);
   }
 
   static _hasLucky(actor) {
@@ -153,7 +161,6 @@ export class TQActor extends Actor {
     if ((this.system.fortuna.lucky ?? 0) > luckyMax) this.system.fortuna.lucky = luckyMax;
   }
 
-  // Habillidad de Primeros Auxilios. Tiene distinto diálogo que otras habilidades
   async tirarHabilidad(clave) {
     if (clave === "primerosAuxilios") return this.intentarPrimerosAuxilios();
 
@@ -177,8 +184,8 @@ export class TQActor extends Actor {
       : game.i18n.localize(`TQ.Habilidades.${clave}`);
 
     const mods = [];
-    if (penalizacionEstorbo > 0) mods.push({ label: "Estorbo", valor: -penalizacionEstorbo, signo: "−", valorAbs: penalizacionEstorbo });
-    if (this.system.salud?.ceguera && TQActor.HABILIDADES_CEGUERA.has(clave)) mods.push({ label: "Ceguera", valor: -4, signo: "−", valorAbs: 4 });
+    if (penalizacionEstorbo > 0) mods.push({ label: game.i18n.localize("TQ.Combate.estorbo"), valor: -penalizacionEstorbo, signo: "−", valorAbs: penalizacionEstorbo });
+    if (this.system.salud?.ceguera && TQActor.HABILIDADES_CEGUERA.has(clave)) mods.push({ label: game.i18n.localize("TQ.Salud.ceguera"), valor: -4, signo: "−", valorAbs: 4 });
     const modDesglose = mods.length > 0 ? mods : null;
     const artefactosSosten = this.items.filter(i =>
       i.type === "artefacto" && i.system.equipped &&
@@ -193,28 +200,28 @@ export class TQActor extends Actor {
       let pmElegido = 0;
       try {
         pmElegido = await DialogV2.prompt({
-          window: { title: `Sostén — ${art.name}` },
+          window: { title: game.i18n.format("TQ.Actor.SostenTitulo", { nombre: art.name }) },
           content: `<form><div style="padding:8px;">
-            <p><strong>${art.name}</strong> puede apoyar <em>${etiqueta}</em>.</p>
-            <p style="font-size:12px;color:var(--tq-text-dim);">1 PM = +1 al resultado · máx. ${maximo} · declara antes de tirar</p>
+            <p>${game.i18n.format("TQ.Actor.SostenApoya", { nombre: art.name, habilidad: etiqueta })}</p>
+            <p style="font-size:12px;color:var(--tq-text-dim);">${game.i18n.format("TQ.Actor.SostenRegla", { maximo })}</p>
             <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
-              <label>PM a usar (0–${maximo})</label>
+              <label>${game.i18n.format("TQ.Actor.SostenPM", { maximo })}</label>
               <input type="number" name="pm" min="0" max="${maximo}" value="0" autofocus style="width:60px;" />
             </div>
           </div></form>`,
-          ok: { label: "Confirmar", callback: (_ev, btn) => parseInt(btn.form.elements.pm?.value) || 0 }
+          ok: { label: game.i18n.localize("TQ.Botones.Confirmar"), callback: (_ev, btn) => parseInt(btn.form.elements.pm?.value) || 0 }
         }) ?? 0;
       } catch { pmElegido = 0; }
       const gasto = Math.max(0, Math.min(maximo, pmElegido));
       if (gasto > 0) {
         await art.update({ "system.pm": pmDisp - gasto });
-        mods.push({ label: `Sostén: ${art.name}`, valor: gasto, signo: "+", valorAbs: gasto });
+        mods.push({ label: game.i18n.format("TQ.Actor.SostenMod", { nombre: art.name }), valor: gasto, signo: "+", valorAbs: gasto });
       }
     }
     const bonificadorDefecto = this._sumModsMagicosHabilidad(clave);
     const modDesgloseConSosten = mods.length > 0 ? mods : null;
     const resultado = await TQRoll.dialogoTirada(etiqueta, total, { actor: this, habClave: clave, modDesglose: modDesgloseConSosten, bonificadorDefecto });
-    if (resultado && resultado.exitos >= 0 && !resultado.autoExito && !habilidad.exito) {
+    if (resultado && resultado.exitos >= 0 && !resultado.autoExito && !resultado.autoDisponible && !habilidad.exito) {
       await this.update({ [`system.habilidades.${clave}.exito`]: true });
     }
     return resultado;
@@ -227,10 +234,10 @@ export class TQActor extends Actor {
     await this.update({ [`system.habilidades.${clave}.exito`]: !habilidad.exito });
   }
 
-  async tirarCaracteristica(clave) {
+  async tirarCaracteristica(clave, dificultad = 15) {
     const valor = this.system.caracteristicas[clave]?.valor ?? this.system.derivadas[clave]?.valor ?? 0;
     const etiqueta = game.i18n.localize(`TQ.Caracteristicas.${clave}`);
-    return TQRoll.dialogoTirada(etiqueta, valor, { actor: this, escalaDif: "caracteristica", dificultadPorDefecto: 15 });
+    return TQRoll.dialogoTirada(etiqueta, valor, { actor: this, escalaDif: "caracteristica", dificultadPorDefecto: dificultad });
   }
 
   _derivarModsMagia() {
@@ -283,8 +290,21 @@ export class TQActor extends Actor {
     return 0;
   }
 
-  _sumModsMagicosHabilidad(clave, excluirId = null) {
+  _bonoDemoniaco(clave, armaId = null) {
+    const buscada = claveHabilidad(clave);
     let suma = 0;
+    for (const i of this.items) {
+      const { bonoHabilidad, bonoHabilidadClave, bonoHabilidadClaveSistema, esDemoniaco, equipped } = i.system;
+      if (!bonoHabilidad || equipped === false) continue;
+      if (!esDemoniaco && i.type !== "objetoDemoniaco") continue;
+      if (armaId && i.type === "arma" && i.id !== armaId) continue;
+      if (claveHabilidad(bonoHabilidadClave || bonoHabilidadClaveSistema) === buscada) suma += bonoHabilidad;
+    }
+    return suma;
+  }
+
+  _sumModsMagicosHabilidad(clave, excluirId = null) {
+    let suma = this._bonoDemoniaco(clave, excluirId);
     for (const i of this.items) {
       if (i.type !== "objetoMagico") continue;
       if (excluirId && i.id === excluirId) continue;
@@ -315,44 +335,75 @@ export class TQActor extends Actor {
 
   async _dialogoVirtud(nombreArma, pmMax, pmActual) {
     const opciones = Array.from({ length: pmMax + 1 }, (_, i) =>
-      `<option value="${i}">${i === 0 ? "Sin gasto" : `+${i} (${i} PM)`}</option>`
+      `<option value="${i}">${i === 0 ? game.i18n.localize("TQ.Actor.VirtudSinGasto") : `+${i} (${i} PM)`}</option>`
     ).join("");
     const resultado = await DialogV2.wait({
-      window: { title: `${nombreArma} — Virtud` },
-      content: `<p style="margin:0 0 8px;">PM disponibles de la virtud: <strong>${pmActual}</strong></p>
+      window: { title: game.i18n.format("TQ.Actor.VirtudTitulo", { arma: nombreArma }) },
+      content: `<p style="margin:0 0 8px;">${game.i18n.format("TQ.Actor.VirtudDisponibles", { pm: pmActual })}</p>
         <div style="display:flex;align-items:center;gap:8px;">
-          <label>PM a invertir:</label>
+          <label>${game.i18n.localize("TQ.Actor.VirtudInvertir")}</label>
           <select id="tq-pm-virtud" style="flex:1;">${opciones}</select>
         </div>`,
       rejectClose: false,
       buttons: [
-        { action: "confirmar", label: "Confirmar", default: true, callback: (_e, _b, dialog) => parseInt(dialog.element.querySelector("#tq-pm-virtud").value) },
-        { action: "cancelar", label: "Sin virtud" }
+        { action: "confirmar", label: game.i18n.localize("TQ.Botones.Confirmar"), default: true, callback: (_e, _b, dialog) => parseInt(dialog.element.querySelector("#tq-pm-virtud").value) },
+        { action: "cancelar", label: game.i18n.localize("TQ.Actor.VirtudNinguna") }
       ]
     });
     if (resultado === null || resultado === "cancelar") return 0;
     return resultado;
   }
 
+  _datosDanhoArma(arma, md) {
+    const { danoArma, bonoDano, modDanho, bonoDanho, tipo, tipoArma, manos, noLetal } = arma.system;
+    return {
+      danoArma: danoArma ?? "0",
+      bonoDano: (bonoDano ?? 0)
+        + (arma.type === "objetoMagico" ? (modDanho ?? 0) : 0)
+        + (arma.type === "objetoDemoniaco" ? (parseInt(bonoDanho) || 0) : 0),
+      tipo: (arma.type === "objetoMagico" ? tipoArma : tipo) ?? "cortante",
+      md,
+      manos: manos ?? "1m",
+      noLetal: noLetal ?? false
+    };
+  }
+
+  async _tarjetaFuegoAmigo(danho, resultado) {
+    const aliado = resultado.aliadoId ? actorDe(resultado.aliadoId) : null;
+    const pd = await TQRoll.calcDanho(danho.danoArma, danho.md, resultado.exitos, danho.noLetal, danho.bonoDano);
+    const total = resultado.siguienteRango ? Math.floor(pd.total / 2) : pd.total;
+    const formula = resultado.siguienteRango ? `${pd.formula} ÷2` : pd.formula;
+    const nombre = aliado?.name ?? game.i18n.localize("TQ.Actor.ElAliado");
+    const proteccion = aliado ? TQRoll._calcularProteccion(aliado, danho.tipo) : 0;
+    const neto = Math.max(0, total - proteccion);
+    const resta = proteccion > 0 ? ` ${game.i18n.format("TQ.Actor.FuegoAmigoResta", { proteccion, neto })}` : "";
+    const textoDanho = pd.texto ? pd.formula : `${game.i18n.format("TQ.Actor.FuegoAmigoDanho", { formula, total })}${resta}`;
+    const boton = aliado && !pd.texto
+      ? `<div class="tq-card-botones"><button class="tq-fuego-amigo-aplicar" data-actor-id="${aliado.uuid}" data-danho="${neto}" data-danho-bruto="${total}">${game.i18n.format("TQ.Combate.AplicarDanho", { danho: neto, nombre })}</button></div>`
+      : "";
+    await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion">
+        <div class="tq-card-titulo">${game.i18n.localize("TQ.Combate.FuegoAmigo")}</div>
+        <hr/>
+        <p>${game.i18n.format("TQ.Actor.FuegoAmigoAlcanzado", { nombre })}</p>
+        <p>${textoDanho}</p>
+        ${boton}
+      </div>`, ...TQRoll._rollModeData()
+    });
+  }
+
   async tirarArma(itemId) {
 
     const arma = this.items.get(itemId);
     if (!arma) return;
-
-    const tipoDano = arma.type === "objetoMagico" ? (arma.system.tipoArma ?? "cortante") : (arma.system.tipo ?? "cortante");
-    const bonoDanoTotal = (arma.system.bonoDano ?? 0)
-      + (arma.type === "objetoMagico" ? (arma.system.modDanho ?? 0) : 0)
-      + (arma.type === "objetoDemoniaco" ? parseInt(arma.system.bonoDanho ?? 0) : 0);
+    if (arma.system.alcance === "explosion") return this._tirarExplosion(arma);
 
     const habClave = arma.system.habilidad;
-    const manos = arma.system.manos ?? "1m";
 
     const esMelee = arma.system.alcance === "contacto";
     const modo = esMelee ? "melee" : "distancia";
     const sumaMD = esMelee || arma.system.alcance === "arrojadiza";
-    const md = !sumaMD ? 0
-      : (manos === "2m") ? (this.system.derivadas?.mDano2m?.valor ?? 0)
-      : (this.system.derivadas?.mDano1m?.valor ?? 0);
+    const md = sumaMD ? modDanhoArma(this, arma) : 0;
 
     let puntuacion = 0;
     if (this.type === "pj") {
@@ -375,7 +426,7 @@ export class TQActor extends Actor {
     if (this.type === "pj") {
       const habilidad = this.system.habilidades?.[habClave];
       const penalizacionEstorboArma = (habilidad?.estorbo ?? 0) * (this.system.estorbo?.valor ?? 0);
-      if (penalizacionEstorboArma > 0) modDesglose.push({ label: "Estorbo", valor: -penalizacionEstorboArma, signo: "−", valorAbs: penalizacionEstorboArma });
+      if (penalizacionEstorboArma > 0) modDesglose.push({ label: game.i18n.localize("TQ.Combate.estorbo"), valor: -penalizacionEstorboArma, signo: "−", valorAbs: penalizacionEstorboArma });
     }
 
     const bonusMagicoActivo = arma.type === "objetoMagico"
@@ -386,14 +437,12 @@ export class TQActor extends Actor {
     if (bonusMagicoActivo) {
       const modC = arma.system.modCombate ?? 0;
       if (modC !== 0) {
-        modDesglose.push({ label: "Bono mágico (combate)", valor: modC, signo: modC >= 0 ? "+" : "−", valorAbs: Math.abs(modC) });
-        puntuacion += modC;
+        modDesglose.push({ label: game.i18n.localize("TQ.Actor.BonoMagicoCombate"), valor: modC, signo: modC >= 0 ? "+" : "−", valorAbs: Math.abs(modC) });
       }
       const modH = arma.system.modHabilidad ?? 0;
       const modHClave = arma.system.modHabilidadClave ?? "";
       if (modH !== 0 && modHClave && modHClave === habClave) {
-        modDesglose.push({ label: game.i18n.localize(`TQ.Habilidades.${modHClave}`) + " (mágico)", valor: modH, signo: modH >= 0 ? "+" : "−", valorAbs: Math.abs(modH) });
-        puntuacion += modH;
+        modDesglose.push({ label: game.i18n.format("TQ.Actor.HabilidadMagica", { habilidad: game.i18n.localize(`TQ.Habilidades.${modHClave}`) }), valor: modH, signo: modH >= 0 ? "+" : "−", valorAbs: Math.abs(modH) });
       }
     }
 
@@ -402,8 +451,7 @@ export class TQActor extends Actor {
         const pmMax = Math.min(5, arma.system.pmActual);
         const pmInvertidos = await this._dialogoVirtud(arma.name, pmMax, arma.system.pmActual);
         if (pmInvertidos > 0) {
-          modDesglose.push({ label: "Virtud", valor: pmInvertidos, signo: "+", valorAbs: pmInvertidos });
-          puntuacion += pmInvertidos;
+          modDesglose.push({ label: game.i18n.localize("TQ.Actor.Virtud"), valor: pmInvertidos, signo: "+", valorAbs: pmInvertidos });
           await arma.update({ "system.pmActual": arma.system.pmActual - pmInvertidos });
         }
       }
@@ -424,22 +472,22 @@ export class TQActor extends Actor {
         let pmElegido = 0;
         try {
           pmElegido = await DialogV2.prompt({
-            window: { title: `Sostén — ${art.name}` },
+            window: { title: game.i18n.format("TQ.Actor.SostenTitulo", { nombre: art.name }) },
             content: `<form><div style="padding:8px;">
-              <p><strong>${art.name}</strong> puede apoyar <em>${etiquetaHab}</em>.</p>
-              <p style="font-size:12px;color:var(--tq-text-dim);">1 PM = +1 al resultado · máx. ${maximo} · declara antes de tirar</p>
+              <p>${game.i18n.format("TQ.Actor.SostenApoya", { nombre: art.name, habilidad: etiquetaHab })}</p>
+              <p style="font-size:12px;color:var(--tq-text-dim);">${game.i18n.format("TQ.Actor.SostenRegla", { maximo })}</p>
               <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
-                <label>PM a usar (0–${maximo})</label>
+                <label>${game.i18n.format("TQ.Actor.SostenPM", { maximo })}</label>
                 <input type="number" name="pm" min="0" max="${maximo}" value="0" autofocus style="width:60px;" />
               </div>
             </div></form>`,
-            ok: { label: "Confirmar", callback: (_ev, btn) => parseInt(btn.form.elements.pm?.value) || 0 }
+            ok: { label: game.i18n.localize("TQ.Botones.Confirmar"), callback: (_ev, btn) => parseInt(btn.form.elements.pm?.value) || 0 }
           }) ?? 0;
         } catch { pmElegido = 0; }
         const gasto = Math.max(0, Math.min(maximo, pmElegido));
         if (gasto > 0) {
           await art.update({ "system.pm": pmDisp - gasto });
-          modDesglose.push({ label: `Sostén: ${art.name}`, valor: gasto, signo: "+", valorAbs: gasto });
+          modDesglose.push({ label: game.i18n.format("TQ.Actor.SostenMod", { nombre: art.name }), valor: gasto, signo: "+", valorAbs: gasto });
         }
       }
     }
@@ -448,12 +496,13 @@ export class TQActor extends Actor {
     if (fueMinimaArma > 0 && this.type === "pj") {
       const fuerzaActor = this.system.derivadas?.fuerza?.valor ?? 0;
       if (fuerzaActor < fueMinimaArma) {
-        modDesglose.push({ label: "Fuerza", valor: -2, signo: "−", valorAbs: 2 });
+        modDesglose.push({ label: game.i18n.localize("TQ.Caracteristicas.fuerza"), valor: -2, signo: "−", valorAbs: 2 });
         ui.notifications.warn(game.i18n.format("TQ.Warn.FUEInsuficiente", { nombre: arma.name, fue: fuerzaActor, min: fueMinimaArma }));
       }
     }
 
     const targetActor = game.user.targets.first()?.actor ?? null;
+    const danho = this._datosDanhoArma(arma, md);
 
     if (!esMelee) {
       const esArrojadiza = arma.system.alcance === "arrojadiza";
@@ -488,60 +537,17 @@ export class TQActor extends Actor {
         modDesglose: modDesglose.length ? modDesglose : null,
         escudoDoble,
         bonificadorDefecto: this._sumModsMagicosHabilidad(habClave, arma.id),
-        danho: { danoArma: arma.system.danoArma ?? "0", bonoDano: bonoDanoTotal, tipo: tipoDano, md, manos, noLetal: arma.system.noLetal ?? false }
+        danho
       });
 
-      if (this.type === "pj" && resultado && resultado.exitos >= 0) {
+      if (this.type === "pj" && resultado && resultado.exitos >= 0 && !resultado.autoDisponible) {
         const habilidad = this.system.habilidades?.[habClave];
         if (habilidad && !habilidad.exito) {
           await this.update({ [`system.habilidades.${habClave}.exito`]: true });
         }
       }
 
-      if (resultado && resultado.enMelee && resultado.exitos >= 0 && resultado.exitos < 3) {
-        const aliadoActor = resultado.aliadoId ? game.actors.get(resultado.aliadoId) : null;
-        const pd = TQRoll.calcDanho(arma.system.danoArma ?? "0", 0, resultado.exitos, arma.system.noLetal ?? false);
-        const tipoArma = tipoDano;
-        let proteccion = 0;
-        let nombreProteccion = null;
-        if (aliadoActor) {
-          const armaduras = aliadoActor.items.filter(i => i.type === "armadura" && i.system.equipped !== false);
-          for (const arm of armaduras) {
-            let p = arm.system.proteccion ?? 0;
-            if (arm.system.tipo === "blanda" && tipoArma === "contundente") p = Math.floor(p / 2);
-            if (arm.system.esYelmo && !arm.system.viseraBajada) p = Math.max(0, p - 1);
-            proteccion += p;
-          }
-          if (armaduras.length === 1) nombreProteccion = armaduras[0].name;
-          else if (armaduras.length > 1) nombreProteccion = armaduras.map(a => a.name).join(", ");
-        }
-        const danhoNeto = pd.total !== null ? Math.max(0, pd.total - proteccion) : null;
-        const nombreAliado = aliadoActor?.name ?? "el aliado";
-
-        let cardContent = `<div class="tq-result-card complicacion">
-          <div class="tq-card-titulo">${game.i18n.localize("TQ.Combate.FuegoAmigo")}</div>
-          <hr/>
-          <p><strong>${nombreAliado}</strong> es alcanzado.</p>`;
-
-        if (pd.total !== null) {
-          cardContent += `<p>Daño: ${pd.formula} = <strong>${pd.total} PD</strong>`;
-          if (proteccion > 0) {
-            const labelProt = nombreProteccion ? `${proteccion} (${nombreProteccion})` : `${proteccion}`;
-            cardContent += ` − ${labelProt} → <strong>${danhoNeto} de daño aplicado</strong>`;
-          }
-          cardContent += `</p>`;
-          if (aliadoActor && danhoNeto !== null) {
-            cardContent += `<div class="tq-card-botones"><button class="tq-fuego-amigo-aplicar" data-actor-id="${aliadoActor.id}" data-danho="${danhoNeto}" data-danho-bruto="${pd.total}">${game.i18n.format("TQ.Combate.AplicarDanho", { danho: danhoNeto, nombre: nombreAliado })}</button></div>`;
-          }
-        } else {
-          cardContent += `<p>Daño: ${pd.formula} (aplica el daño del arma + ${resultado.exitos} éxitos, menos la protección de ${nombreAliado}).</p>`;
-        }
-
-        cardContent += `</div>`;
-        await ChatMessage.create({
-          speaker: ChatMessage.getSpeaker({ actor: this }), content: cardContent, ...TQRoll._rollModeData()
-        });
-      }
+      if (resultado && resultado.enMelee && resultado.exitos >= 0 && resultado.exitos < 3) await this._tarjetaFuegoAmigo(danho, resultado);
 
       return resultado;
     }
@@ -568,9 +574,7 @@ export class TQActor extends Actor {
     }
 
     const resultado = await TQRoll.dialogoTirada(arma.name, puntuacion, {
-      actor: this, targetActor, modo, esCombate: true, longitudArma: arma.system.longitud ?? "media", habClave, extraTopes: arma.system.alcance === "arrojadiza" ? ["lanzar"] : [], modDesglose: modDesglose.length ? modDesglose : null, bonificadorDefecto: this._sumModsMagicosHabilidad(habClave, arma.id), danho: {
-        danoArma: arma.system.danoArma ?? "0", bonoDano: bonoDanoTotal, tipo: tipoDano, md, manos, noLetal: arma.system.noLetal ?? false
-      }
+      actor: this, targetActor, modo, esCombate: true, longitudArma: arma.system.longitud ?? "media", habClave, extraTopes: arma.system.alcance === "arrojadiza" ? ["lanzar"] : [], modDesglose: modDesglose.length ? modDesglose : null, bonificadorDefecto: this._sumModsMagicosHabilidad(habClave, arma.id), danho
     });
 
     if (this.type === "pj" && resultado && resultado.exitos >= 0) {
@@ -578,53 +582,6 @@ export class TQActor extends Actor {
       if (habilidad && !habilidad.exito) {
         await this.update({ [`system.habilidades.${habClave}.exito`]: true });
       }
-    }
-
-    // El daño de distancia se aplica manualmente con el botón "Aplicar Daño" de la tarjeta de chat
-
-    if (resultado && resultado.enMelee && resultado.exitos >= 0 && resultado.exitos < 3) {
-      const aliadoActor = resultado.aliadoId ? game.actors.get(resultado.aliadoId) : null;
-      const pd = TQRoll.calcDanho(arma.system.danoArma ?? "0", 0, resultado.exitos, arma.system.noLetal ?? false);
-      const tipoArma = tipoDano;
-      let proteccion = 0;
-      let nombreProteccion = null;
-      if (aliadoActor) {
-        const armaduras = aliadoActor.items.filter(i => i.type === "armadura" && i.system.equipped !== false);
-        for (const arm of armaduras) {
-          let p = arm.system.proteccion ?? 0;
-          if (arm.system.tipo === "blanda" && tipoArma === "contundente") p = Math.floor(p / 2);
-          if (arm.system.esYelmo && !arm.system.viseraBajada) p = Math.max(0, p - 1);
-          proteccion += p;
-        }
-        if (armaduras.length === 1) nombreProteccion = armaduras[0].name;
-        else if (armaduras.length > 1) nombreProteccion = armaduras.map(a => a.name).join(", ");
-      }
-      const danhoNeto = pd.total !== null ? Math.max(0, pd.total - proteccion) : null;
-      const nombreAliado = aliadoActor?.name ?? "el aliado";
-
-      let cardContent = `<div class="tq-result-card complicacion">
-        <div class="tq-card-titulo">${game.i18n.localize("TQ.Combate.FuegoAmigo")}</div>
-        <hr/>
-        <p><strong>${nombreAliado}</strong> es alcanzado.</p>`;
-
-      if (pd.total !== null) {
-        cardContent += `<p>Daño: ${pd.formula} = <strong>${pd.total} PD</strong>`;
-        if (proteccion > 0) {
-          const labelProt = nombreProteccion ? `${proteccion} (${nombreProteccion})` : `${proteccion}`;
-          cardContent += ` − ${labelProt} → <strong>${danhoNeto} de daño aplicado</strong>`;
-        }
-        cardContent += `</p>`;
-        if (aliadoActor && danhoNeto !== null) {
-          cardContent += `<div class="tq-card-botones"><button class="tq-fuego-amigo-aplicar" data-actor-id="${aliadoActor.id}" data-danho="${danhoNeto}" data-danho-bruto="${pd.total}">${game.i18n.format("TQ.Combate.AplicarDanho", { danho: danhoNeto, nombre: nombreAliado })}</button></div>`;
-        }
-      } else {
-        cardContent += `<p>Daño: ${pd.formula} (aplica el daño del arma + ${resultado.exitos} éxitos, menos la protección de ${nombreAliado}).</p>`;
-      }
-
-      cardContent += `</div>`;
-      await ChatMessage.create({
-        speaker: ChatMessage.getSpeaker({ actor: this }), content: cardContent, ...TQRoll._rollModeData()
-      });
     }
 
     return resultado;
@@ -642,10 +599,10 @@ export class TQActor extends Actor {
     else if (plealtad >= 25) dificultad = 15;
 
 
-    const resultado = await TQRoll.dialogoTirada(`Intervención: ${pacto.name}`, puntuacion, { dificultadFija: dificultad });
+    const resultado = await TQRoll.dialogoTirada(game.i18n.format("TQ.Intervencion.Tirada", { nombre: pacto.name }), puntuacion, { dificultadForzada: dificultad });
     if (!resultado) return;
 
-    const exito = resultado.exitos > 0;
+    const exito = resultado.exitos >= 0;
     const coste = exito ? 20 : 10;
     const nuevoPL = Math.max(0, plealtad - coste);
     await this.update({ [`system.lealtad.${religion}`]: nuevoPL });
@@ -653,7 +610,7 @@ export class TQActor extends Actor {
       speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion">
         <div class="tq-card-titulo">${game.i18n.format("TQ.Intervencion.Titulo", { nombre: pacto.name })}</div>
         <hr/>
-        <p>Intervención ${exito ? "exitosa" : "fallida"}: −${coste} PL en ${religion} (quedan ${nuevoPL}).</p>
+        <p>${game.i18n.format(exito ? "TQ.Intervencion.Exitosa" : "TQ.Intervencion.Fallida", { coste, religion: nombreLealtad(religion), pl: nuevoPL })}</p>
       </div>`, ...TQRoll._rollModeData()
     });
   }
@@ -674,7 +631,7 @@ export class TQActor extends Actor {
         speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion">
           <div class="tq-card-titulo">${game.i18n.localize("TQ.FinSesion.Titulo")}</div>
           <hr/>
-          <p>Servicial: +2 PL en ${mayorReligion} (total: ${plActual + 2}).</p>
+          <p>${game.i18n.format("TQ.FinSesion.Servicial", { religion: nombreLealtad(mayorReligion), total: plActual + 2 })}</p>
         </div>`, ...TQRoll._rollModeData()
       });
 
@@ -692,7 +649,7 @@ export class TQActor extends Actor {
           speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion">
             <div class="tq-card-titulo">${game.i18n.localize("TQ.FinSesion.Titulo")}</div>
             <hr/>
-            <p>Atemorizado: −3 PL, +1 Fortuna.</p>
+            <p>${game.i18n.localize("TQ.FinSesion.AtemorizadoFortuna")}</p>
           </div>`, ...TQRoll._rollModeData()
         });
       } else if (dir === false && fortuna.actual >= 1) {
@@ -703,7 +660,7 @@ export class TQActor extends Actor {
           speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion">
             <div class="tq-card-titulo">${game.i18n.localize("TQ.FinSesion.Titulo")}</div>
             <hr/>
-            <p>Atemorizado: −1 Fortuna, +3 PL.</p>
+            <p>${game.i18n.localize("TQ.FinSesion.AtemorizadoPL")}</p>
           </div>`, ...TQRoll._rollModeData()
         });
       }
@@ -715,7 +672,7 @@ export class TQActor extends Actor {
         speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion">
           <div class="tq-card-titulo">${game.i18n.localize("TQ.FinSesion.Titulo")}</div>
           <hr/>
-          <p>Pragmático: −3 PL. Anota +1 PE extra en una habilidad marcada.</p>
+          <p>${game.i18n.localize("TQ.FinSesion.Pragmatico")}</p>
         </div>`, ...TQRoll._rollModeData()
       });
 
@@ -733,7 +690,7 @@ export class TQActor extends Actor {
           speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion">
             <div class="tq-card-titulo">${game.i18n.localize("TQ.FinSesion.Titulo")}</div>
             <hr/>
-            <p>Rebelde: −20 PL, +1 Destino.</p>
+            <p>${game.i18n.localize("TQ.FinSesion.RebeldeDestino")}</p>
           </div>`, ...TQRoll._rollModeData()
         });
       } else if (dir === false && destino.actual >= 1) {
@@ -744,7 +701,7 @@ export class TQActor extends Actor {
           speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion">
             <div class="tq-card-titulo">${game.i18n.localize("TQ.FinSesion.Titulo")}</div>
             <hr/>
-            <p>Rebelde: −1 Destino, +20 PL.</p>
+            <p>${game.i18n.localize("TQ.FinSesion.RebeldePL")}</p>
           </div>`, ...TQRoll._rollModeData()
         });
       }
@@ -755,11 +712,11 @@ export class TQActor extends Actor {
         <div style="display:grid;gap:6px;padding:4px;">
           <div><label>${game.i18n.localize("TQ.FinSesion.LabelOrigen")}</label>
             <select id="tq-id-origen">
-              ${religiones.map(r => `<option value="${r}">${r} (${lealtad[r] ?? 0} PL)</option>`).join("")}
+              ${religiones.map(r => `<option value="${r}">${nombreLealtad(r)} (${lealtad[r] ?? 0} PL)</option>`).join("")}
             </select></div>
           <div><label>${game.i18n.localize("TQ.FinSesion.LabelDestino")}</label>
             <select id="tq-id-destino">
-              ${religiones.map(r => `<option value="${r}">${r}</option>`).join("")}
+              ${religiones.map(r => `<option value="${r}">${nombreLealtad(r)}</option>`).join("")}
             </select></div>
           <div><label>${game.i18n.localize("TQ.FinSesion.LabelCantidadMax")}</label>
             <input type="number" id="tq-id-cantidad" value="1" min="1" max="3" /></div>
@@ -782,7 +739,7 @@ export class TQActor extends Actor {
         speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion">
           <div class="tq-card-titulo">${game.i18n.localize("TQ.FinSesion.Titulo")}</div>
           <hr/>
-          <p>Indiferente: transferidos ${cant} PL de ${result.origen} a ${result.destino}.</p>
+          <p>${game.i18n.format("TQ.FinSesion.Indiferente", { n: cant, origen: nombreLealtad(result.origen), destino: nombreLealtad(result.destino) })}</p>
         </div>`, ...TQRoll._rollModeData()
       });
     }
@@ -800,9 +757,9 @@ export class TQActor extends Actor {
     await this.update(guiasUpdates);
     if (fortunaBonus > 0) await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion">
-        <div class="tq-card-titulo">Fin de Sesión</div>
+        <div class="tq-card-titulo">${game.i18n.localize("TQ.FinSesion.Titulo")}</div>
         <hr/>
-        <p>Guías interpretativas: +${fortunaBonus} Fortuna.</p>
+        <p>${game.i18n.format("TQ.FinSesion.Guias", { fortuna: fortunaBonus })}</p>
       </div>`, ...TQRoll._rollModeData()
     });
   }
@@ -843,7 +800,7 @@ export class TQActor extends Actor {
 
   _penalizacionPercepcionYelmo() {
     for (const item of this.items) {
-      if (item.type === "armadura" && item.system.esYelmo) {
+      if (item.type === "armadura" && item.system.esYelmo && item.system.equipped !== false) {
         return item.system.viseraBajada ? 2 : 1;
       }
     }
@@ -860,7 +817,7 @@ export class TQActor extends Actor {
       });
       ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor: this }),
-        content: `<div class="tq-result-card exito"><div class="tq-card-titulo">${game.i18n.localize("TQ.Mentira.Titulo")}</div><hr/><p><strong>${this.name}</strong> completa La Mentira. +1 Destino. Anota +5 PX en una habilidad marcada.</p></div>`,
+        content: `<div class="tq-result-card exito"><div class="tq-card-titulo">${game.i18n.localize("TQ.Mentira.Titulo")}</div><hr/><p>${game.i18n.format("TQ.Mentira.Completa", { nombre: this.name })}</p></div>`,
         ...TQRoll._rollModeData()
       });
     } else {
@@ -872,11 +829,12 @@ export class TQActor extends Actor {
     const bend = this.items.get(itemId);
     if (!bend) return;
     const pm = bend.system.pmCoste ?? 0;
-    const pmActual = this.system.hechiceria?.pmActual ?? 0;
+    const campoPM = this.type === "pj" ? "system.hechiceria.pmActual" : "system.pm";
+    const pmActual = foundry.utils.getProperty(this, campoPM) ?? 0;
     if (pmActual < pm) {
       return ui.notifications.warn(game.i18n.format("TQ.Warn.SinPM", { pm }));
     }
-    if (pm > 0) await this.update({ "system.hechiceria.pmActual": pmActual - pm });
+    if (pm > 0) await this.update({ [campoPM]: pmActual - pm });
     await this._efectoBendicion(bend);
   }
 
@@ -889,66 +847,69 @@ export class TQActor extends Actor {
       speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-bendicion-msg"><strong>${bend.name}</strong><p>${desc}</p></div>`
     });
 
-    switch (bend.name) {
-      case "Afinidad con el Mar": await chat(`Tirada de Nadar o Navegar superada automáticamente. <strong>${espiritu} puntos de éxito</strong>.`);
+    switch (bend.name.startsWith("Respeto de ") ? "Respeto" : bend.name) {
+      case "Afinidad con el Mar": await chat(game.i18n.format("TQ.Bendicion.AfinidadMar", { exitos: espiritu }));
         break;
 
-      case "Aura de Santidad": await chat(`Aura activa durante esta conversación. <strong>+3 a todas las habilidades de Comunicación</strong> para convencer a los presentes.`);
+      case "Aura de Santidad": await chat(game.i18n.localize("TQ.Bendicion.AuraSantidad"));
         break;
 
-      case "Aura de Sexualidad": await chat(`Aura de sexualidad activa durante esta escena. Quienes sean susceptibles de sentirse atraídos quedarán influenciados.`);
+      case "Aura de Sexualidad": await chat(game.i18n.localize("TQ.Bendicion.AuraSexualidad"));
         break;
 
-      case "Esquiva Milagrosa": await chat(`Bono a Esquivar activo durante este turno: <strong>+${half}</strong>.`);
+      case "Esquiva Milagrosa": await chat(game.i18n.format("TQ.Bendicion.EsquivaMilagrosa", { bono: half }));
         break;
 
-      case "Golpe Poderoso": await chat(`¡Invoca el poder de su dios! Si el próximo golpe conecta, el daño se incrementa en <strong>+${half}</strong>.`);
+      case "Golpe Poderoso": await chat(game.i18n.format("TQ.Bendicion.GolpePoderoso", { bono: half }));
         break;
 
-      case "Infundir Calma": await chat(`Calma infundida. El objetivo queda libre de terror, furia o estado mental alterado.`);
+      case "Infundir Calma": await chat(game.i18n.localize("TQ.Bendicion.InfundirCalma"));
         break;
 
-      case "Inspiración": await chat(`Inspiración divina. Bono de <strong>+${espiritu}</strong> a la tirada de artesanía, arte u obra de creación.`);
+      case "Inspiración": await chat(game.i18n.localize("TQ.Bendicion.Inspiracion"));
         break;
 
       case "Invocar Horda": {
         const roll = await new Roll("1d6").evaluate();
         await roll.toMessage({
-          speaker: ChatMessage.getSpeaker({ actor: this }), flavor: `${bend.name} — criaturas extra`
+          speaker: ChatMessage.getSpeaker({ actor: this }), flavor: game.i18n.format("TQ.Bendicion.HordaExtra", { nombre: bend.name })
         });
         break;
       }
 
-      case "Letalidad": await chat(`Letalidad activa. La próxima herida grave infligida <strong>mata al enemigo</strong>. Declarar antes de la tirada.`);
+      case "Letalidad": await chat(game.i18n.localize("TQ.Bendicion.Letalidad"));
         break;
 
-      case "Respeto de los Demonios": {
+      case "Respeto": {
   
-        const espirituDemonio = await DialogV2.prompt({
-          window: { title: "Respeto de los Demonios" }, content: `<p>Espíritu del demonio (= dificultad de la tirada):</p>
-                    <input type="number" id="tq-rd-esp" value="5" min="1" style="width:60px;"/>`, ok: { label: "Tirar Imponerse", callback: () =>
+        const espirituCriatura = await DialogV2.prompt({
+          window: { title: bend.name }, content: `<p>${game.i18n.localize("TQ.Bendicion.RespetoEspiritu")}</p>
+                    <input type="number" id="tq-rd-esp" value="5" min="1" style="width:60px;"/>`, ok: { label: game.i18n.localize("TQ.Bendicion.TirarImponerse"), callback: () =>
             parseInt(document.getElementById("tq-rd-esp").value) || 5
           }
         });
-        if (espirituDemonio == null) break;
+        if (espirituCriatura == null) break;
         const habilidad = this.system.habilidades?.imponerse;
         let base = 0, puntuacion = 0;
         if (habilidad) {
           base = this.system.bases[habilidad.base]?.valor ?? 0;
           puntuacion = base + (habilidad.nivel ?? 0) ;
         }
-        await TQRoll.dialogoTirada("Imponerse (Respeto de los Demonios)", puntuacion, { dificultadFija: espirituDemonio });
+        await TQRoll.dialogoTirada(game.i18n.format("TQ.Bendicion.ImponerseTirada", { nombre: bend.name }), puntuacion, { dificultadForzada: espirituCriatura + 10 });
         break;
       }
 
       case "Restablecimiento Corporal": {
         const pvMax = this.system.salud?.pvMax?.valor ?? 0;
-        await this.update({ "system.salud.pvActual": pvMax });
-        await chat(`¡El cuerpo queda restablecido! PV restaurados a <strong>${pvMax}</strong>. (Uso único — elimina esta bendición si ya fue empleada.)`);
+        await this.update({ "system.heridas": [] });
+        const curado = { "system.salud.pvActual.valor": pvMax };
+        for (const campo of ["heridasLeves1", "heridasLeves2", "heridasLeves3", "heridasLeves4", "heridasGraves1", "heridasGraves2", "incapacitado", "sanando", "desangre", "dolorExtremo", "ceguera", "piernaInutilizada", "brazoInutilizado", "agonia"]) curado[`system.salud.${campo}`] = false;
+        await this.update(curado);
+        await chat(game.i18n.format("TQ.Bendicion.Restablecimiento", { pv: pvMax }));
         break;
       }
 
-      case "Sentir Adversario": await chat(`Percibes el alineamiento espiritual del objetivo. Sabrás si está alineado con la Ley o el Caos, o cuál de las dos fuerzas predomina en él.`);
+      case "Sentir Adversario": await chat(game.i18n.localize("TQ.Bendicion.SentirAdversario"));
         break;
 
       case "Sentir Millón de Mundos": {
@@ -958,11 +919,11 @@ export class TQActor extends Actor {
           base = this.system.bases[habilidad.base]?.valor ?? 0;
           puntuacion = base + (habilidad.nivel ?? 0) ;
         }
-        await TQRoll.dialogoTirada("Multiverso (Pliegue entre planos)", puntuacion, { dificultadFija: 20 });
+        await TQRoll.dialogoTirada(game.i18n.localize("TQ.Bendicion.MultiversoTirada"), puntuacion, { dificultadForzada: 20 });
         break;
       }
 
-      case "Verdad Incuestionable": await chat(`La verdad ha sido pronunciada. Todos los presentes que la hayan oído la creerán a pies juntillas durante <strong>una hora</strong>.`);
+      case "Verdad Incuestionable": await chat(game.i18n.localize("TQ.Bendicion.VerdadIncuestionable"));
         break;
 
       default: await chat(bend.system.efecto);
@@ -976,34 +937,70 @@ export class TQActor extends Actor {
 
     const html = `
       <div style="display:grid;gap:6px;padding:4px;">
-        <div><label>Religión</label>
+        <div><label>${game.i18n.localize("TQ.LealtadPM.Religion")}</label>
           <select id="tq-lpm-religion">
-            ${religiones.map(r => `<option value="${r}">${r} (${lealtad[r] ?? 0} PL)</option>`).join("")}
+            ${religiones.map(r => `<option value="${r}">${nombreLealtad(r)} (${lealtad[r] ?? 0} PL)</option>`).join("")}
           </select></div>
-        <div><label>Cantidad de PL a convertir</label>
+        <div><label>${game.i18n.localize("TQ.LealtadPM.Cantidad")}</label>
           <input type="number" id="tq-lpm-cantidad" value="1" min="1" /></div>
       </div>`;
     const result = await DialogV2.prompt({
-      window: { title: "Cambiar Lealtad por PM" }, content: html, ok: { label: "Convertir", callback: () => ({
+      window: { title: game.i18n.localize("TQ.Botones.CambiarLealtadPM") }, content: html, ok: { label: game.i18n.localize("TQ.Botones.Convertir"), callback: () => ({
         religion: document.getElementById("tq-lpm-religion").value, cantidad: Math.max(1, parseInt(document.getElementById("tq-lpm-cantidad").value) || 1)
       })}
     });
     if (!result) return;
     const plActual = lealtad[result.religion] ?? 0;
-    const cant = Math.min(result.cantidad, plActual);
     const pmActual = this.system.hechiceria?.pmActual ?? 0;
     const pmMax = this.system.hechiceria?.pmMax ?? 0;
-    const pmNuevo = Math.min(pmActual + cant, pmMax);
+    const cant = Math.min(result.cantidad, plActual, Math.max(0, pmMax - pmActual));
+    if (!cant) return ui.notifications.warn(game.i18n.localize(plActual ? "TQ.Rezo.PMCompletos" : "TQ.Rezo.SinLealtad"));
+    const pmNuevo = pmActual + cant;
     await this.update({
       [`system.lealtad.${result.religion}`]: plActual - cant, "system.hechiceria.pmActual": pmNuevo
     });
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion">
-        <div class="tq-card-titulo">Lealtad → PM</div>
+        <div class="tq-card-titulo">${game.i18n.localize("TQ.LealtadPM.Tarjeta")}</div>
         <hr/>
-        <p>Convertidos ${cant} PL de ${result.religion} en ${pmNuevo - pmActual} PM.</p>
+        <p>${game.i18n.format("TQ.LealtadPM.Texto", { n: cant, religion: nombreLealtad(result.religion), pm: pmNuevo - pmActual })}</p>
       </div>`, ...TQRoll._rollModeData()
     });
+  }
+
+  async _elegirPMPoder(hechizo, min, max) {
+    return DialogV2.prompt({
+      window: { title: hechizo.name },
+      content: `<form><div style="display:flex;align-items:center;gap:8px;padding:8px;">
+        <label>${game.i18n.format("TQ.Hechizo.PMGastar", { min, max })}</label>
+        <input type="number" name="pm" min="${min}" max="${max}" value="${min}" autofocus style="width:60px;" />
+      </div></form>`,
+      ok: { label: game.i18n.localize("TQ.Botones.Confirmar"), callback: (_ev, btn) => Math.min(max, Math.max(min, parseInt(btn.form.elements.pm?.value) || min)) }
+    }).catch(() => null);
+  }
+
+  async _pagarPMHechizo(hechizo, costePM) {
+    const esPJ = this.type === "pj";
+    const pmActual = esPJ ? (this.system.hechiceria.pmActual ?? 0) : (this.system.pm ?? 0);
+    const pmMaxTotal = esPJ ? (this.system.hechiceria.pmMax ?? 0) : (this.system.pm ?? 0);
+    const pmNuevo = pmActual - costePM;
+    const camposPM = esPJ
+      ? { "system.hechiceria.pmActual": Math.max(0, pmNuevo) }
+      : { "system.pm": Math.max(0, pmNuevo) };
+    if (pmNuevo >= 0) {
+      await this.update(camposPM);
+      if (pmNuevo === 0) {
+        await this.update({ "system.salud.debilitado": true });
+        ui.notifications.warn(game.i18n.format("TQ.Magia.Debilitado", { nombre: this.name }));
+      } else {
+        ui.notifications.info(game.i18n.format("TQ.Magia.PMGastados", { hechizo: hechizo.name, costePM, pmNuevo, pmMax: pmMaxTotal }));
+      }
+    } else {
+      const danhoMagico = Math.abs(pmNuevo);
+      await this.update({ ...camposPM, "system.salud.debilitado": true });
+      await this.recibirDanho(danhoMagico, danhoMagico);
+      ui.notifications.error(game.i18n.format("TQ.Magia.AgotamientoExtremo", { nombre: this.name, danho: danhoMagico }));
+    }
   }
 
   async lanzarHechizo(itemId, opciones = {}) {
@@ -1012,30 +1009,38 @@ export class TQActor extends Actor {
 
     const hechizo = opciones.hechizoItem ?? this.items.get(itemId);
     if (!hechizo) return;
+    const espDuracion = opciones.artefacto?.system?.espiritu ?? (this.system.caracteristicas?.espiritu?.valor ?? 0);
+    const textoDuracion = (duracion = "standard", permanente = false) => hechizo.system.inmediato ? game.i18n.localize("TQ.Hechizo.DuracionInmediato")
+      : permanente ? game.i18n.localize("TQ.Hechizo.DuracionPermanente")
+      : game.i18n.format(`TQ.Hechizo.DuracionCarta.${duracion}`, { n: espDuracion, s: espDuracion * 6 });
 
-    if (opciones.forzarAutoExito) {
+    const innato = this.type === "automata" && !opciones.artefacto;
+    if (opciones.forzarAutoExito || innato) {
       const dif = hechizo.system.dificultad ?? 15;
       let pmBase = 4;
       if (dif <= 10) pmBase = 1;
       else if (dif <= 15) pmBase = 2;
       else if (dif <= 20) pmBase = 3;
-      const pmGasto = opciones.artefactoPmCoste ?? (hechizo.system.pmCoste ?? pmBase);
-      const modoTirada = game.settings.get("core", "rollMode");
+      const pmMin = hechizo.system.pmCoste ?? pmBase;
+      const pmTope = (hechizo.system.pmMax ?? 0) > pmMin ? hechizo.system.pmMax : 0;
+      const pmGasto = opciones.artefactoPmCoste ?? (innato && pmTope ? await this._elegirPMPoder(hechizo, pmMin, pmTope) : pmMin);
+      if (pmGasto == null) return;
+      const modoTirada = TQRoll.modoActual();
       const requiereEsp = hechizo.system.requiereTiradaEspiritu ?? false;
       const espArt = opciones.artefacto?.system?.espiritu ?? 0;
       const nombreArt = opciones.artefacto?.name ?? "";
       const btnEsp = requiereEsp
-        ? `<div style="margin-top:8px;text-align:center;"><button class="tq-aplicar-resultado" type="button" data-actor-id="${this.id}" data-etiqueta="${hechizo.name}" data-exitos="0" data-requiere-espiritu="true" data-espiritu-artefacto="${espArt}" data-nombre-artefacto="${nombreArt}">${game.i18n.localize("TQ.Botones.AplicarResultado")}</button></div>`
+        ? `<div style="margin-top:8px;text-align:center;"><button class="tq-aplicar-resultado" type="button" data-actor-id="${this.uuid}" data-etiqueta="${hechizo.name}" data-exitos="0" data-requiere-espiritu="true"${opciones.artefacto ? ` data-espiritu-artefacto="${espArt}" data-nombre-artefacto="${nombreArt}"` : ""}>${game.i18n.localize("TQ.Botones.AplicarResultado")}</button></div>`
         : "";
-      const contenido = `<div class="tq-result-card"><p style="text-align:center;font-weight:bold;">${hechizo.name}</p><hr><p>${this.name} activa el conjuro <em>${hechizo.name}</em> a través del artefacto <em>${nombreArt}</em>.</p>${btnEsp}</div>`;
+      const contenido = `<div class="tq-result-card"><p style="text-align:center;font-weight:bold;">${hechizo.name}</p><hr><p>${opciones.artefacto ? game.i18n.format("TQ.Hechizo.ActivaArtefacto", { nombre: this.name, hechizo: hechizo.name, artefacto: nombreArt }) : game.i18n.format("TQ.Hechizo.ActivaPoder", { nombre: this.name, hechizo: hechizo.name, pm: pmGasto })}</p><p>${game.i18n.localize("TQ.Hechizo.Duracion")}: ${textoDuracion()}</p>${btnEsp}</div>`;
       await ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor: this }), content: contenido, ...TQRoll._rollModeData(modoTirada),
-        flags: { "tierras-quebradas": { etiqueta: hechizo.name, actorId: this.id, requiereTiradaEspiritu: requiereEsp, bonusEspiritu: 0 } }
+        flags: { "tierras-quebradas": { etiqueta: hechizo.name, actorId: this.uuid, requiereTiradaEspiritu: requiereEsp, bonusEspiritu: 0 } }
       });
       if (opciones.artefacto) {
         const pmDisp = opciones.artefacto.system.pm ?? 0;
         await opciones.artefacto.update({ "system.pm": Math.max(0, pmDisp - pmGasto) });
-      }
+      } else await this._pagarPMHechizo(hechizo, pmGasto);
       return;
     }
 
@@ -1050,7 +1055,7 @@ export class TQActor extends Actor {
     if (this.type !== "pj") {
       puntuacion = hechizo.system.nivelLanzamiento ?? 0;
     } else {
-      if (hechizo.system.verbo)  claves.push(norm(hechizo.system.verbo));
+      if (hechizo.system.verbo) claves.push(norm(hechizo.system.verbo));
       if (hechizo.system.esfera) claves.push(norm(hechizo.system.esfera));
       if (!claves.length && hechizo.system.sintaxis) {
         claves.push(...hechizo.system.sintaxis.split(",").map(s => norm(s.trim())).filter(Boolean));
@@ -1070,45 +1075,54 @@ export class TQActor extends Actor {
     const pmActual = esPJ ? (this.system.hechiceria.pmActual ?? 0) : (this.system.pm ?? 0);
     const pmMaxTotal = esPJ ? (this.system.hechiceria.pmMax ?? 0) : (this.system.pm ?? 0);
 
+    const limitaciones = { mano: -1, manos: -2, habla: -2, hablaMano: -3, hablaManos: -4 };
+    const puedePermanente = !opciones.artefacto && !hechizo.system.permanent && puedeSerPermanente(hechizo);
+    const fortunaActual = this.system.fortuna?.actual ?? 0;
     let config;
     {
       const mdDefecto = this.type === "pj"
         ? this._sumModsMagicosMagia(hechizo.system.verbo, hechizo.system.esfera)
         : 0;
       const contenidoDialogo = await foundry.applications.handlebars.renderTemplate(
-        "systems/tierras-quebradas/templates/dialogs/lanzar-hechizo.hbs", { hechizo, puntuacion, dif, pmBase, pmMin, pmMax, pmVariable: pmMax > 0, pmActual, pmMaxTotal, mdDefecto }
+        "systems/tierras-quebradas/templates/dialogs/lanzar-hechizo.hbs", { hechizo, puntuacion, dif, pmBase, pmMin, pmMax, pmVariable: pmMax > 0, pmActual, pmMaxTotal, mdDefecto, puedePermanente, espDuracion, limitaciones: Object.entries(limitaciones).map(([clave, valor]) => ({ clave, etiqueta: `${game.i18n.localize(`TQ.Hechizo.Limitacion.${clave}`)} (−${-valor})` })) }
       );
-      const fortunaActual = this.system.fortuna?.actual ?? 0;
       const luckyActual = TQActor._hasLucky(this) ? (this.system.fortuna?.lucky ?? 0) : 0;
       const leerCamposHechizo = campos => ({
-        pmElegido: parseInt(campos.pmElegido?.value) || pmMin, blancos: Math.max(1, parseInt(campos.blancos?.value) || 1), duracion: campos.duracion?.value   || "standard", ceremonia: campos.ceremonia?.checked ?? false, grimorio: campos.grimorio?.checked ?? false, acelerar: campos.acelerar?.checked ?? false, limFisica: parseInt(campos.limFisica?.value) || 0, md: parseInt(campos.md?.value) || 0
+        pmElegido: parseInt(campos.pmElegido?.value) || pmMin, blancos: Math.max(1, parseInt(campos.blancos?.value) || 1), duracion: campos.duracion?.value || "standard", ceremonia: campos.ceremonia?.checked ?? false, grimorio: campos.grimorio?.checked ?? false, acelerar: campos.acelerar?.checked ?? false, limFisica: campos.limFisica?.value || "ninguna", md: parseInt(campos.md?.value) || 0, permanente: puedePermanente && (campos.permanente?.checked ?? false)
       });
       config = await DialogV2.wait({
-        window: { title: `Lanzar: ${hechizo.name}`, width: 420 }, classes: [
+        window: { title: game.i18n.format("TQ.Hechizo.LanzarTitulo", { nombre: hechizo.name }), width: 420 }, classes: [
           "lh-dialog-window", "tq-tirada-dialog", ...(fortunaActual < 2 && luckyActual < 2 && !(fortunaActual >= 1 && luckyActual >= 1) ? ["tq-fort-insuf"] : [])
         ], content: contenidoDialogo, rejectClose: false, buttons: [
           {
-            action: "lanzar", label: "Lanzar hechizo", default: true, callback: (_ev, button) => leerCamposHechizo(button.form.elements)
+            action: "lanzar", label: game.i18n.localize("TQ.Botones.LanzarHechizo"), default: true, callback: (_ev, button) => leerCamposHechizo(button.form.elements)
           }, {
-            action: "dos-fortuna", label: "Usar 2 Fortuna", callback: (_ev, button) => {
-              if (fortunaActual < 2 && luckyActual < 2 && !(fortunaActual >= 1 && luckyActual >= 1)) return null;
+            action: "dos-fortuna", label: game.i18n.localize("TQ.Botones.UsarDosFortuna"), callback: (_ev, button) => {
+              if (fortunaActual < 2 && luckyActual < 2 && !(fortunaActual >= 1 && luckyActual >= 1)) {
+                ui.notifications.warn(game.i18n.localize("TQ.Warn.SinFortuna"));
+                return null;
+              }
               const luckyDosFortuna = fortunaActual < 2 && luckyActual >= 2;
               const mixedDosFortuna = !luckyDosFortuna && fortunaActual < 2 && fortunaActual >= 1 && luckyActual >= 1;
               return { ...leerCamposHechizo(button.form.elements), dosFortuna: true, luckyDosFortuna, mixedDosFortuna };
             }
-          }, { action: "cancelar", label: "Cancelar" }, {
-            action: "auto", label: "Éxito Automático", callback: (_ev, button) => ({ ...leerCamposHechizo(button.form.elements), autoExito: true })
+          }, { action: "cancelar", label: game.i18n.localize("TQ.Botones.Cancelar") }, {
+            action: "auto", label: game.i18n.localize("TQ.Botones.ExitoAutomatico"), callback: (_ev, button) => ({ ...leerCamposHechizo(button.form.elements), autoExito: true })
           }
         ]
       });
-      if (!config || config === "cancelar") return;
+      if (!config || typeof config !== "object") return;
+    }
+    if (config.permanente) {
+      const espMax = this.system.caracteristicas?.espiritu?.valor ?? 0;
+      if (espirituConsagradoTotal(this) + config.pmElegido > espMax) return ui.notifications.warn(game.i18n.format("TQ.Magia.EspirituConsagradoMaximo", { max: espMax }));
     }
 
     let mod = 0;
     if (config.ceremonia) mod += 2;
-    if (config.grimorio)  mod += 2;
-    if (config.acelerar)  mod -= 2;
-    mod += config.limFisica;
+    if (config.grimorio) mod += 2;
+    if (config.acelerar) mod -= 2;
+    mod += limitaciones[config.limFisica] ?? 0;
     if (config.md) mod += config.md;
 
     const afinidadesCon = this.system.afinidadesCon ?? [];
@@ -1128,7 +1142,7 @@ export class TQActor extends Actor {
 
     const debilitado = this.system.salud?.debilitado ?? false;
     const dadoSize = debilitado ? 6 : 10;
-    const modoTirada = game.settings.get("core", "rollMode");
+    const modoTirada = TQRoll.modoActual();
 
     let dado, dadoTotal, tiradas, dadoDisplayCustom = null, numComplicaciones = 1;
     if (config.autoExito) {
@@ -1158,9 +1172,9 @@ export class TQActor extends Actor {
 
     let costePM = fallo ? 1 : config.pmElegido;
     if (!fallo) {
-        if (config.blancos > 1) costePM += (config.blancos - 1) * pmBase;
+      if (config.blancos > 1) costePM += (config.blancos - 1) * config.pmElegido;
       if (config.duracion === "minutos") costePM += 1;
-      if (config.duracion === "horas")   costePM += 2;
+      if (config.duracion === "horas") costePM += 2;
     }
 
     const bonusEspiritu = 0;
@@ -1170,12 +1184,11 @@ export class TQActor extends Actor {
     for (let i = 0; i < claves.length; i++) {
       const claveHabilidad = claves[i];
       let display, tipo = "";
-      if (hechizo.system.verbo && norm(hechizo.system.verbo) === claveHabilidad) { display = hechizo.system.verbo; tipo = "Verbo"; }
-      else if (hechizo.system.esfera && norm(hechizo.system.esfera) === claveHabilidad) { display = hechizo.system.esfera; tipo = "Esfera"; }
+      if (hechizo.system.verbo && norm(hechizo.system.verbo) === claveHabilidad) { display = hechizo.system.verbo; tipo = game.i18n.localize("TQ.Hechizo.Verbo"); }
+      else if (hechizo.system.esfera && norm(hechizo.system.esfera) === claveHabilidad) { display = hechizo.system.esfera; tipo = game.i18n.localize("TQ.Hechizo.Esfera"); }
       else display = claveHabilidad;
       habilidades.push({ nombre: display, tipo, valor: niveles[i], esMinimo: niveles[i] === minVal, puntuacion: baseHech + niveles[i] });
     }
-    // Si varias habilidades empatan en el mínimo, mostrar solo la esfera (último con esMinimo)
     const minimoIdxs = habilidades.map((s, i) => s.esMinimo ? i : -1).filter(i => i >= 0);
     if (minimoIdxs.length > 1) {
       for (const i of minimoIdxs.slice(0, -1)) habilidades[i].esMinimo = false;
@@ -1183,18 +1196,18 @@ export class TQActor extends Actor {
     const desgloseHechizo = { base: baseHech, habilidades };
 
     const modDesglose = [];
-    if (config.ceremonia) modDesglose.push({ label: "Ceremonia", valor: 2 });
-    if (config.grimorio) modDesglose.push({ label: "Grimorio", valor: 2 });
-    if (config.acelerar) modDesglose.push({ label: "Acelerar", valor: -2 });
-    if (config.limFisica < 0) modDesglose.push({ label: "Lim. física", valor: config.limFisica });
-    if (dolorExtremo) modDesglose.push({ label: "Dolor extremo", valor: -2 });
+    if (config.ceremonia) modDesglose.push({ label: game.i18n.localize("TQ.Hechizo.ModCeremonia"), valor: 2 });
+    if (config.grimorio) modDesglose.push({ label: game.i18n.localize("TQ.Hechizo.ModGrimorio"), valor: 2 });
+    if (config.acelerar) modDesglose.push({ label: game.i18n.localize("TQ.Hechizo.ModAcelerar"), valor: -2 });
+    if (limitaciones[config.limFisica]) modDesglose.push({ label: game.i18n.localize(`TQ.Hechizo.Limitacion.${config.limFisica}`), valor: limitaciones[config.limFisica] });
+    if (dolorExtremo) modDesglose.push({ label: game.i18n.localize("TQ.Salud.dolorExtremo"), valor: -2 });
     if (config.md) modDesglose.push({ label: "MD", valor: config.md });
-    if (bonusAfinidad) modDesglose.push({ label: "Afinidad con", valor: bonusAfinidad });
+    if (bonusAfinidad) modDesglose.push({ label: game.i18n.localize("TQ.Hechizo.ModAfinidad"), valor: bonusAfinidad });
     modDesglose.forEach(m => { m.signo = m.valor >= 0 ? "+" : "−"; m.valorAbs = Math.abs(m.valor); });
 
     const mostrarAplicarResultado = !fallo;
     const datosChat = {
-      etiqueta: hechizo.name, puntuacion, bonificador: mod, dificultad: dif, debilitado, dolorExtremo, dado: dadoTotal, dadoDisplay: config.autoExito ? "—" : (dadoDisplayCustom ?? TQRoll._dadoDisplay(dadoTotal, tiradas)), total, exitos, resultado, css: resultado.css, pd: null, desgloseHechizo, modDesglose, mostrarFortuna: !config.autoExito && !config.dosFortuna, mostrarLucky: !config.autoExito && !config.dosFortuna && TQRoll._hasLucky(this), actorId: this.id, mostrarAplicarResultado, bonusEspiritu, requiereTiradaEspiritu: hechizo.system.requiereTiradaEspiritu ?? false, espirituArtefacto: opciones.artefacto?.system?.espiritu ?? null
+      etiqueta: hechizo.name, puntuacion, bonificador: mod, dificultad: dif, debilitado, dolorExtremo, dado: dadoTotal, dadoDisplay: config.autoExito ? "—" : (dadoDisplayCustom ?? TQRoll._dadoDisplay(dadoTotal, tiradas)), total, exitos, resultado, css: resultado.css, pd: null, desgloseHechizo, modDesglose, mostrarFortuna: !config.autoExito && !config.dosFortuna, mostrarLucky: !config.autoExito && !config.dosFortuna && TQRoll._hasLucky(this), actorId: this.uuid, mostrarAplicarResultado, bonusEspiritu, requiereTiradaEspiritu: hechizo.system.requiereTiradaEspiritu ?? false, espirituArtefacto: opciones.artefacto?.system?.espiritu ?? null, permanente: config.permanente ? config.pmElegido : 0, hechizoId: hechizo.id, duracionTexto: textoDuracion(config.duracion, config.permanente), duracionClave: hechizo.system.inmediato || config.permanente ? "" : config.duracion, espDuracion, criticos: textoCriticosHechizo(exitos)
     };
     const contenido = await foundry.applications.handlebars.renderTemplate(
       "systems/tierras-quebradas/templates/dialogs/tirada-resultado.hbs", datosChat
@@ -1202,7 +1215,7 @@ export class TQActor extends Actor {
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }), content: contenido, ...TQRoll._rollModeData(modoTirada), flags: {
         "tierras-quebradas": {
-          etiqueta: hechizo.name, puntuacion, dificultad: dif, bonificador: mod, rollMode: modoTirada, bonusFinalOriginal: mod, actorId: this.id, habClave: null, tablaComplicacion: "magia", esRepeticion: false, totalOriginal: total, exitosOriginales: exitos, resultadoCssOriginal: resultado.css, resultadoLabelOriginal: resultado.label, dadoDisplayOriginal: config.autoExito ? "—" : (dadoDisplayCustom ?? TQRoll._dadoDisplay(dadoTotal, tiradas)), debilitadoOriginal: debilitado, dolorExtremoOriginal: dolorExtremo, desgloseHechizo, requiereTiradaEspiritu: hechizo.system.requiereTiradaEspiritu ?? false, bonusEspiritu
+          etiqueta: hechizo.name, puntuacion, dificultad: dif, bonificador: mod, rollMode: modoTirada, bonusFinalOriginal: mod, actorId: this.uuid, habClave: null, tablaComplicacion: "magia", esRepeticion: false, totalOriginal: total, exitosOriginales: exitos, resultadoCssOriginal: resultado.css, resultadoLabelOriginal: resultado.label, dadoDisplayOriginal: config.autoExito ? "—" : (dadoDisplayCustom ?? TQRoll._dadoDisplay(dadoTotal, tiradas)), debilitadoOriginal: debilitado, dolorExtremoOriginal: dolorExtremo, desgloseHechizo, requiereTiradaEspiritu: hechizo.system.requiereTiradaEspiritu ?? false, bonusEspiritu, pmGastados: opciones.artefacto ? (opciones.artefactoPmCoste ?? costePM) : costePM, permanente: config.permanente ? config.pmElegido : 0, hechizoId: hechizo.id, duracionTexto: textoDuracion(config.duracion, config.permanente), duracionClave: hechizo.system.inmediato || config.permanente ? "" : config.duracion, espDuracion
         }
       }
     });
@@ -1211,62 +1224,51 @@ export class TQActor extends Actor {
       const pmDisp = opciones.artefacto.system.pm ?? 0;
       const pmGasto = opciones.artefactoPmCoste ?? costePM;
       await opciones.artefacto.update({ "system.pm": Math.max(0, pmDisp - pmGasto) });
-    } else {
-      const pmNuevo = pmActual - costePM;
-      const camposPM = esPJ
-        ? { "system.hechiceria.pmActual": Math.max(0, pmNuevo) }
-        : { "system.pm": Math.max(0, pmNuevo) };
-      if (pmNuevo >= 0) {
-        await this.update(camposPM);
-        if (pmNuevo === 0) {
-          await this.update({ "system.salud.debilitado": true });
-          ui.notifications.warn(game.i18n.format("TQ.Magia.Debilitado", { nombre: this.name }));
-        } else {
-          ui.notifications.info(game.i18n.format("TQ.Magia.PMGastados", { hechizo: hechizo.name, costePM, pmNuevo, pmMax: pmMaxTotal }));
-        }
-      } else {
-        const danhoMagico = Math.abs(pmNuevo);
-        await this.update({ ...camposPM, "system.salud.debilitado": true });
-        await this.recibirDanho(danhoMagico, danhoMagico);
-        ui.notifications.error(game.i18n.format("TQ.Magia.AgotamientoExtremo", { nombre: this.name, danho: danhoMagico }));
-      }
-    }
+    } else await this._pagarPMHechizo(hechizo, costePM);
 
     if (resultado.css.includes("complicacion")) {
       const count = config.dosFortuna ? numComplicaciones : 1;
-      for (let i = 0; i < count; i++) await tirarComplicacion(TABLA_COMPLICACIONES_MAGIA, this);
+      for (let i = 0; i < count; i++) await tirarComplicacion(TABLA_COMPLICACIONES_MAGIA, this, { pm: opciones.artefacto ? (opciones.artefactoPmCoste ?? costePM) : costePM });
     }
 
   }
 
   async _luchaDeEspiritu(nombreHechizo, bonusCaster = 0, espirituAtacanteOverride = null, nombreAtacanteOverride = null) {
-
-    const targetActor = game.user.targets.first()?.actor;
-    if (!targetActor) {
+    const blancos = [...game.user.targets].map(t => t.actor).filter(Boolean);
+    if (!blancos.length) {
       ui.notifications.warn(game.i18n.localize("TQ.Warn.SinObjetivo"));
       return false;
     }
+    const modoTirada = TQRoll.modoActual();
     const espirituAtacante = espirituAtacanteOverride ?? (this.system.caracteristicas?.espiritu?.valor ?? 0);
-    const espirituObjetivo = targetActor.system.caracteristicas?.espiritu?.valor ?? 0;
     const nombreAtacante = nombreAtacanteOverride ?? this.name;
-    const { total: dadoAtacante } = await TQRoll._tirarExplosivo(10);
-    const { total: dadoObjetivo } = await TQRoll._tirarExplosivo(10);
+    const { total: dadoAtacante } = await TQRoll._tirarExplosivo(10, modoTirada);
     const totalAtacante = dadoAtacante + espirituAtacante + bonusCaster;
-    const totalObjetivo = dadoObjetivo + espirituObjetivo;
-    const gana = totalAtacante > totalObjetivo;
+    const resultados = [];
+    for (const blanco of blancos) {
+      const espiritu = blanco.system.caracteristicas?.espiritu?.valor ?? 0;
+      const { total: dado } = await TQRoll._tirarExplosivo(10, modoTirada);
+      resultados.push({ blanco, espiritu, dado, total: dado + espiritu, gana: totalAtacante > dado + espiritu });
+    }
+    const ganadas = resultados.filter(r => r.gana).length;
+    const css = ganadas === resultados.length ? "exito" : ganadas === 0 ? "fallo" : "parcial";
+    const titulo = ganadas === resultados.length ? game.i18n.localize("TQ.Magia.HechizSurteEfecto")
+      : ganadas === 0 ? game.i18n.localize("TQ.Magia.ObjetivoResiste")
+      : game.i18n.format("TQ.Magia.EfectoParcial", { n: ganadas, total: resultados.length });
+    const lineas = resultados.map(r => `${r.blanco.name}: ${r.dado} + ${r.espiritu}${game.i18n.localize("TQ.Magia.AbrevEsp")} = <strong>${r.total}</strong>${resultados.length > 1 ? ` — ${game.i18n.localize(r.gana ? "TQ.Magia.Afectado" : "TQ.Magia.Resistido")}` : ""}`);
 
     await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor: this }), flavor: game.i18n.format("TQ.Magia.LuchaEspiritu", { hechizo: nombreHechizo, target: targetActor.name }), content: `<div class="tq-result-card ${gana ? "exito" : "fallo"}">
-        <div class="tq-card-titulo">${gana ? game.i18n.localize("TQ.Magia.HechizSurteEfecto") : game.i18n.localize("TQ.Magia.ObjetivoResiste")}</div>
+      speaker: ChatMessage.getSpeaker({ actor: this }), flavor: game.i18n.format("TQ.Magia.LuchaEspiritu", { hechizo: nombreHechizo, target: blancos.map(b => b.name).join(", ") }), content: `<div class="tq-result-card ${css}">
+        <div class="tq-card-titulo">${titulo}</div>
         <hr/>
         <div class="tq-desglose" style="text-align:center;">
-          ${nombreAtacante}: ${dadoAtacante} + ${espirituAtacante}(Esp)${bonusCaster ? ` + ${bonusCaster}(crít.)` : ""} = <strong>${totalAtacante}</strong><br>
-          ${targetActor.name}: ${dadoObjetivo} + ${espirituObjetivo}(Esp) = <strong>${totalObjetivo}</strong>
+          ${nombreAtacante}: ${dadoAtacante} + ${espirituAtacante}${game.i18n.localize("TQ.Magia.AbrevEsp")}${bonusCaster ? ` + ${bonusCaster}${game.i18n.localize("TQ.Magia.AbrevCrit")}` : ""} = <strong>${totalAtacante}</strong><br>
+          ${lineas.join("<br>")}
         </div>
-      </div>`
+      </div>`, ...TQRoll._rollModeData(modoTirada)
     });
-    if (!gana) ui.notifications.warn(game.i18n.format("TQ.Magia.Resiste", { nombre: targetActor.name, hechizo: nombreHechizo }));
-    return gana;
+    for (const r of resultados) if (!r.gana) ui.notifications.warn(game.i18n.format("TQ.Magia.Resiste", { nombre: r.blanco.name, hechizo: nombreHechizo }));
+    return ganadas === resultados.length;
   }
 
   async recuperarPM() {
@@ -1294,7 +1296,7 @@ export class TQActor extends Actor {
         }, { action: "cancelar", label: game.i18n.localize("TQ.Botones.Cancelar") }
       ]
     });
-    if (!result) return;
+    if (!result || result === "cancelar") return;
 
     const { horas, lanzarSuenos } = result;
     const pmActual = this.system.hechiceria?.pmActual ?? 0;
@@ -1308,7 +1310,7 @@ export class TQActor extends Actor {
         const base = this.system.bases[habilidad.base]?.valor ?? 0;
         puntuacion = base + (habilidad.nivel ?? 0);
       }
-      await TQRoll.dialogoTirada("Sueños", puntuacion, {
+      await TQRoll.dialogoTirada(game.i18n.localize("TQ.Habilidades.suenhos"), puntuacion, {
         actor: this, habClave: "suenhos", dificultadPorDefecto: 15,
         pmRecuperadoBase: pmBase, pmRecuperadoExito: horas
       });
@@ -1320,9 +1322,9 @@ export class TQActor extends Actor {
       content: `<div class="tq-result-card exito">
         <div class="tq-card-titulo"><strong>${game.i18n.localize("TQ.Magia.RecuperacionTitulo")}</strong></div>
         <hr/>
-        <p>${this.name} descansa <strong>${horas}h</strong>. Puede recuperar <strong>+${pmBase} PM</strong>.<br>PM actuales: <strong>${pmActual} / ${pmMax}</strong></p>
+        <p>${game.i18n.format("TQ.Magia.Descansa", { nombre: this.name, horas, pm: pmBase, actual: pmActual, max: pmMax })}</p>
         <div class="tq-fortuna-actions">
-          <button class="tq-aplicar-recuperacion-pm" type="button" data-actor-id="${this.id}" data-pm-recuperado="${pmBase}">
+          <button class="tq-aplicar-recuperacion-pm" type="button" data-actor-id="${this.uuid}" data-pm-recuperado="${pmBase}">
             ${game.i18n.localize("TQ.Botones.AplicarRecuperacion")} (+${pmBase} PM)
           </button>
         </div>
@@ -1359,10 +1361,10 @@ export class TQActor extends Actor {
       content: `<p>${game.i18n.format("TQ.Rezo.ReduccionTexto", { nombre: this.name })}</p>`,
       rejectClose: false,
       buttons: [
-        { action: "ley", label: lealtad.ley ? `Ley — ${lealtad.ley}` : "Ley", disabled: !(lealtad.ley ?? 0) },
-        { action: "elementos", label: lealtad.elementos ? `Elementos — ${lealtad.elementos}` : "Elementos", disabled: !(lealtad.elementos ?? 0) },
-        { action: "caos", label: lealtad.caos ? `Caos — ${lealtad.caos}` : "Caos", disabled: !(lealtad.caos ?? 0) },
-        { action: "antepasados", label: lealtad.antepasados ? `Antepasados — ${lealtad.antepasados}` : "Antepasados", disabled: !(lealtad.antepasados ?? 0) }
+        { action: "ley", label: botonLealtad(lealtad, "ley"), disabled: !(lealtad.ley ?? 0) },
+        { action: "elementos", label: botonLealtad(lealtad, "elementos"), disabled: !(lealtad.elementos ?? 0) },
+        { action: "caos", label: botonLealtad(lealtad, "caos"), disabled: !(lealtad.caos ?? 0) },
+        { action: "antepasados", label: botonLealtad(lealtad, "antepasados"), disabled: !(lealtad.antepasados ?? 0) }
       ]
     });
     if (!elegido) return;
@@ -1388,10 +1390,10 @@ export class TQActor extends Actor {
           </div>`,
         rejectClose: false,
         buttons: [
-          { action: "ley", label: lealtad.ley ? `Ley — ${lealtad.ley}` : "Ley", disabled: !(lealtad.ley ?? 0), callback: (_ev, b) => ({ tipo: "ley", cantidad: parseInt(b.form.elements.cantidad.value) || 1 }) },
-          { action: "elementos", label: lealtad.elementos ? `Elementos — ${lealtad.elementos}` : "Elementos", disabled: !(lealtad.elementos ?? 0), callback: (_ev, b) => ({ tipo: "elementos", cantidad: parseInt(b.form.elements.cantidad.value) || 1 }) },
-          { action: "caos", label: lealtad.caos ? `Caos — ${lealtad.caos}` : "Caos", disabled: !(lealtad.caos ?? 0), callback: (_ev, b) => ({ tipo: "caos", cantidad: parseInt(b.form.elements.cantidad.value) || 1 }) },
-          { action: "antepasados", label: lealtad.antepasados ? `Antepasados — ${lealtad.antepasados}` : "Antepasados", disabled: !(lealtad.antepasados ?? 0), callback: (_ev, b) => ({ tipo: "antepasados", cantidad: parseInt(b.form.elements.cantidad.value) || 1 }) }
+          { action: "ley", label: botonLealtad(lealtad, "ley"), disabled: !(lealtad.ley ?? 0), callback: (_ev, b) => ({ tipo: "ley", cantidad: parseInt(b.form.elements.cantidad.value) || 1 }) },
+          { action: "elementos", label: botonLealtad(lealtad, "elementos"), disabled: !(lealtad.elementos ?? 0), callback: (_ev, b) => ({ tipo: "elementos", cantidad: parseInt(b.form.elements.cantidad.value) || 1 }) },
+          { action: "caos", label: botonLealtad(lealtad, "caos"), disabled: !(lealtad.caos ?? 0), callback: (_ev, b) => ({ tipo: "caos", cantidad: parseInt(b.form.elements.cantidad.value) || 1 }) },
+          { action: "antepasados", label: botonLealtad(lealtad, "antepasados"), disabled: !(lealtad.antepasados ?? 0), callback: (_ev, b) => ({ tipo: "antepasados", cantidad: parseInt(b.form.elements.cantidad.value) || 1 }) }
         ]
       });
 
@@ -1404,21 +1406,24 @@ export class TQActor extends Actor {
       }
       const lealtadActual = lealtad[tipo] ?? 0;
       if (lealtadActual < cantidad) {
-        advertencia = game.i18n.format("TQ.Rezo.LealtadInsuficiente", { tipo: tipo.charAt(0).toUpperCase() + tipo.slice(1), disponible: lealtadActual });
+        advertencia = game.i18n.format("TQ.Rezo.LealtadInsuficiente", { tipo: nombreLealtad(tipo), disponible: lealtadActual });
         continue;
       }
 
       const pmActual = this.system.hechiceria?.pmActual ?? 0;
       const pmMax = this.system.hechiceria?.pmMax ?? 0;
+      const gastada = Math.min(cantidad, Math.max(0, pmMax - pmActual));
+      if (!gastada) return ui.notifications.warn(game.i18n.localize("TQ.Rezo.PMCompletos"));
       await this.update({
-        [`system.lealtad.${tipo}`]: lealtadActual - cantidad,
-        "system.hechiceria.pmActual": Math.min(pmActual + cantidad, pmMax)
+        [`system.lealtad.${tipo}`]: lealtadActual - gastada,
+        "system.hechiceria.pmActual": pmActual + gastada
       });
+      if (gastada < cantidad) ui.notifications.info(game.i18n.format("TQ.Rezo.SoloCaben", { n: gastada }));
       return;
     }
   }
 
-  async recibirDanho(pd, pdBruto) {
+  async recibirDanho(pd) {
 
     const salud = this.system.salud;
     const fortuna = this.system.fortuna;
@@ -1428,10 +1433,10 @@ export class TQActor extends Actor {
     let pdFinal = pd;
     if ((fortuna?.actual ?? 0) >= 2) {
       const gastar = await DialogV2.confirm({
-        window: { title: game.i18n.localize("TQ.Fortuna.GastarTitulo") }, content: `<p><strong>${this.name}</strong> recibe <strong>${pd} PD</strong>. ¿Gastar 2 Fortuna para reducir el daño a la mitad?</p>`, yes: { label: game.i18n.localize("TQ.Fortuna.SiGastar"), icon: "" }, no: { label: game.i18n.localize("TQ.Fortuna.NoGastar"), icon: "" }
+        window: { title: game.i18n.localize("TQ.Fortuna.GastarTitulo") }, content: `<p>${game.i18n.format("TQ.Fortuna.GastarPregunta", { nombre: this.name, pd })}</p>`, yes: { label: game.i18n.localize("TQ.Fortuna.SiGastar"), icon: "" }, no: { label: game.i18n.localize("TQ.Fortuna.NoGastar"), icon: "" }
       });
       if (gastar) {
-        pdFinal = Math.ceil(pd / 2);
+        pdFinal = tqRound(pd / 2);
         await this.update({ "system.fortuna.actual": fortuna.actual - 2 });
         ui.notifications.info(game.i18n.format("TQ.Fortuna.DanhoReducido", { nombre: this.name, danho: pdFinal }));
       }
@@ -1440,13 +1445,13 @@ export class TQActor extends Actor {
     const pvResultante = pvActual - pdFinal;
     const updates = {};
 
-    if (pdBruto >= pvMax) {
+    if (pdFinal >= pvMax) {
       updates["system.salud.pvActual.valor"] = 0;
       updates["system.salud.muerto"] = true;
       updates["system.salud.incapacitado"] = true;
       await this.update(updates);
       ChatMessage.create({
-        speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card fallo"><div class="tq-card-titulo">${game.i18n.localize("TQ.Combate.HeridaMortal")}</div><hr/><p>${this.name} ha sufrido una herida mortal (${pdBruto} PD vs ${pvMax} PV máx). Muere en el acto.</p></div>`
+        speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card fallo"><div class="tq-card-titulo">${game.i18n.localize("TQ.Combate.HeridaMortal")}</div><hr/><p>${game.i18n.format("TQ.Combate.HeridaMortalTexto", { nombre: this.name, pd: pdFinal, pv: pvMax })}</p></div>`
       });
       return;
     }
@@ -1458,12 +1463,12 @@ export class TQActor extends Actor {
     const nuevasHeridas = Object.values(foundry.utils.deepClone(this.system.heridas ?? {}));
     let heridaRegistrada = false;
     if (pdFinal >= umbralHeridaGrave) {
-      if (!salud.heridasGraves1)      updates["system.salud.heridasGraves1"] = true;
+      if (!salud.heridasGraves1) updates["system.salud.heridasGraves1"] = true;
       else if (!salud.heridasGraves2) updates["system.salud.heridasGraves2"] = true;
       nuevasHeridas.push({ tipo: "grave", descripcion: "", dano: pdFinal, sanando: false });
       heridaRegistrada = true;
     } else if (pdFinal >= umbralHeridaLeve) {
-      if (!salud.heridasLeves1)      updates["system.salud.heridasLeves1"] = true;
+      if (!salud.heridasLeves1) updates["system.salud.heridasLeves1"] = true;
       else if (!salud.heridasLeves2) updates["system.salud.heridasLeves2"] = true;
       else if (!salud.heridasLeves3) updates["system.salud.heridasLeves3"] = true;
       else if (!salud.heridasLeves4) updates["system.salud.heridasLeves4"] = true;
@@ -1489,7 +1494,7 @@ export class TQActor extends Actor {
     const nuevaHeridaGrave = updates["system.salud.heridasGraves1"] || updates["system.salud.heridasGraves2"];
     if (nuevaHeridaGrave && this.type === "pj") {
       ChatMessage.create({
-        speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion"><div class="tq-card-titulo">${game.i18n.localize("TQ.Combate.DesgasteArmadura")}</div><hr/><p><strong>${this.name}</strong> ha recibido una Herida Grave. Reduce en 1 la Protección de una de sus armaduras.</p></div>`
+        speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion"><div class="tq-card-titulo">${game.i18n.localize("TQ.Combate.DesgasteArmadura")}</div><hr/><p>${game.i18n.format("TQ.Combate.DesgasteArmaduraTexto", { nombre: this.name })}</p></div>`
       });
     }
 
@@ -1500,19 +1505,58 @@ export class TQActor extends Actor {
       if (pdFinal >= umbralHeridaGrave) {
         updates["system.salud.agonia"] = true;
         ChatMessage.create({
-          speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion"><div class="tq-card-titulo">Agonía</div><hr/><p>${this.name} está en agonía. Pierde 1 PD por minuto hasta ser estabilizado (Primeros Auxilios Dif 20). Morirá cuando los PD acumulados igualen sus PV máximos (${pvMax}).</p></div>`
+          speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion"><div class="tq-card-titulo">${game.i18n.localize("TQ.Salud.agonia")}</div><hr/><p>${game.i18n.format("TQ.Salud.AgoniaTexto", { nombre: this.name, pv: pvMax })}</p></div>`
         });
       } else {
         ChatMessage.create({
-          speaker: ChatMessage.getSpeaker({ actor: this }), content: `<p><strong>${this.name}</strong> queda <em>Incapacitado</em> (0 PV).</p>`
+          speaker: ChatMessage.getSpeaker({ actor: this }), content: `<p>${game.i18n.format("TQ.Salud.IncapacitadoTexto", { nombre: this.name })}</p>`
         });
       }
     }
 
     await this.update(updates, { tqDesdeRecibir: true });
+    if (pdFinal >= umbralHeridaGrave) await this._consecuenciaHeridaGrave(pdFinal);
   }
 
-  // Intento de Primeros Auxilios 
+  async _consecuenciaHeridaGrave(magnitud) {
+    const tolerancia = this.items.some(i => i.type === "ventaja" && i.name === "Tolerancia al dolor");
+    const soloLesiones = !!this.system.salud?.incapacitado;
+    const boton = (clase, texto) => `<button class="${clase}" data-actor-id="${this.uuid}">${texto}</button>`;
+    const texto = game.i18n.format(soloLesiones ? "TQ.HeridaGrave.TextoIncapacitado" : "TQ.HeridaGrave.Texto", { nombre: this.name, magnitud });
+    await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion">
+        <div class="tq-card-titulo">${game.i18n.format("TQ.HeridaGrave.Titulo", { nombre: this.name })}</div>
+        <hr/>
+        <p>${texto}</p>${tolerancia && !soloLesiones ? `<p>${game.i18n.localize("TQ.HeridaGrave.Tolerancia")}</p>` : ""}
+        <div class="tq-card-botones">${boton("tq-grave-lesiones", game.i18n.localize("TQ.HeridaGrave.Lesiones"))}${soloLesiones ? "" : boton("tq-grave-cuerpo", game.i18n.format("TQ.HeridaGrave.Cuerpo", { dificultad: magnitud }))}</div>
+      </div>`,
+      flags: { "tierras-quebradas": { heridaGrave: { magnitud, tolerancia } } }
+    });
+  }
+
+  puedeElegirConsecuencia() {
+    if (!this.isOwner) return false;
+    if (!game.user.isGM) return true;
+    return !game.users.some(u => u.active && !u.isGM && this.testUserPermission(u, "OWNER"));
+  }
+
+  consecuenciaResuelta(id) {
+    return (this.getFlag("tierras-quebradas", "gravesResueltas") ?? []).includes(id);
+  }
+
+  async resolverHeridaGrave(id, eleccion, magnitud, tolerancia) {
+    if (this.consecuenciaResuelta(id)) return;
+    const resueltas = this.getFlag("tierras-quebradas", "gravesResueltas") ?? [];
+    await this.setFlag("tierras-quebradas", "gravesResueltas", [...resueltas, id].slice(-20));
+    if (eleccion === "lesiones") return this.tirarLesion();
+    const cuerpo = this.system.caracteristicas?.cuerpo?.valor ?? 0;
+    const resultado = await TQRoll.tirar(game.i18n.localize("TQ.HeridaGrave.EtiquetaCuerpo"), cuerpo, magnitud, { actor: this, bonificador: tolerancia ? 2 : 0 });
+    if (resultado && resultado.exitos < 0) {
+      await this.update({ "system.salud.incapacitado": true });
+      ui.notifications.warn(game.i18n.format("TQ.HeridaGrave.Incapacitado", { nombre: this.name }));
+    }
+  }
+
   async intentarPrimerosAuxilios(heridaIdx = null) {
 
 
@@ -1531,7 +1575,7 @@ export class TQActor extends Actor {
     }
 
     const targetActor = game.user.targets.first()?.actor ?? this;
-    const esSelf = targetActor.id === this.id;
+    const esSelf = targetActor.uuid === this.uuid;
 
     const html = `
       <div style="display:grid;gap:8px;padding:4px;">
@@ -1581,7 +1625,7 @@ export class TQActor extends Actor {
     const bonificador = config.autocuracion ? -2 : 0;
 
     const modDesglose = this.system.salud?.ceguera
-      ? [{ label: "Ceguera", valor: -4, signo: "−", valorAbs: 4 }]
+      ? [{ label: game.i18n.localize("TQ.Salud.ceguera"), valor: -4, signo: "−", valorAbs: 4 }]
       : null;
     const puntuacionMostrada = modDesglose ? total : null;
     if (modDesglose) total -= 4;
@@ -1601,7 +1645,7 @@ export class TQActor extends Actor {
         updates["system.salud.desangre"] = false;
         ui.notifications.info(game.i18n.format("TQ.PA.DesangteDetenido", { nombre: targetActor.name }));
       } else {
-        const pdCritico = Math.min(Math.floor(exitos / 10), 3);
+        const pdCritico = numCriticos(exitos);
         const pdTotal = 1 + pdCritico;
         const pvActual = targetActor.system.salud?.pvActual?.valor ?? 0;
         const pvMax = targetActor.system.salud?.pvMax?.valor ?? 0;
@@ -1613,25 +1657,24 @@ export class TQActor extends Actor {
             updates["system.heridas"] = heridas;
           }
         }
-        const critico = pdCritico > 0 ? ` (+${pdCritico} PD por crítico)` : "";
+        const critico = pdCritico > 0 ? ` ${game.i18n.format("TQ.PA.PorCritico", { pd: pdCritico })}` : "";
         ChatMessage.create({
           speaker: ChatMessage.getSpeaker({ actor: this }),
-          content: `<div class="tq-result-card exito"><div class="tq-card-titulo">${game.i18n.localize("TQ.PA.Titulo")}</div><hr/><p><strong>${targetActor.name}</strong>: +${pdTotal} PD curados${critico}. Herida marcada como "Sanando".</p></div>`,
+          content: `<div class="tq-result-card exito"><div class="tq-card-titulo">${game.i18n.localize("TQ.PA.Titulo")}</div><hr/><p>${game.i18n.format("TQ.PA.Curados", { nombre: targetActor.name, pd: pdTotal, critico })}</p></div>`,
           ...TQRoll._rollModeData()
         });
       }
-      if (typeof habilidad !== "number" && !habilidad.exito) await this.update({ "system.habilidades.primerosAuxilios.exito": true });
+      if (typeof habilidad !== "number" && !habilidad.exito && !resultado.autoDisponible) await this.update({ "system.habilidades.primerosAuxilios.exito": true });
       if (Object.keys(updates).length) await targetActor.update(updates);
     } else {
       ChatMessage.create({
         speaker: ChatMessage.getSpeaker({ actor: this }),
-        content: `<div class="tq-result-card fallo"><div class="tq-card-titulo">${game.i18n.localize("TQ.PA.Titulo")}</div><hr/><p>La herida de <strong>${targetActor.name}</strong> no está sanando.</p></div>`,
+        content: `<div class="tq-result-card fallo"><div class="tq-card-titulo">${game.i18n.localize("TQ.PA.Titulo")}</div><hr/><p>${game.i18n.format("TQ.PA.NoSana", { nombre: targetActor.name })}</p></div>`,
         ...TQRoll._rollModeData()
       });
     }
   }
 
-  //Estabilización personaje
   async estabilizar() {
 
     if (!this.system.salud?.agonia) return ui.notifications.warn(game.i18n.format("TQ.Warn.NoAgonia", { nombre: this.name }));
@@ -1671,27 +1714,40 @@ export class TQActor extends Actor {
     await this.update(updates);
   }
 
+  _nivelProfesion(clave) {
+    const habilidad = this.system.habilidades?.[clave];
+    if (habilidad !== undefined) return { ruta: `system.habilidades.${clave}.nivel`, nivel: habilidad.nivel ?? 0 };
+    for (const grupo of ["verbos", "esferas"]) {
+      const nivel = this.system.hechiceria?.[grupo]?.[clave];
+      if (nivel !== undefined) return { ruta: `system.hechiceria.${grupo}.${clave}`, nivel: nivel ?? 0, magia: true };
+    }
+    return null;
+  }
+
   async _aplicarProfesion(profesion) {
     const updates = { "system.profesion": profesion.name };
+    let magiaAplicada = false;
+    let especializacion = [];
 
     for (const { clave, bonus } of (profesion.system.habilidades ?? [])) {
       if (!clave || !bonus) continue;
-      const habilidad = this.system.habilidades?.[clave];
-      if (habilidad !== undefined) {
-        updates[`system.habilidades.${clave}.nivel`] = (habilidad.nivel ?? 0) + bonus;
-      }
+      const destino = this._nivelProfesion(clave);
+      if (!destino) continue;
+      updates[destino.ruta] = (updates[destino.ruta] ?? destino.nivel) + bonus;
+      if (destino.magia) magiaAplicada = true;
     }
 
     const especializaciones = profesion.system.especializaciones ?? [];
     if (especializaciones.length) {
       const opciones = especializaciones.map((e, i) => `<option value="${i}">${e.nombre}</option>`).join("");
       const idxStr = await DialogV2.prompt({
-        window: { title: `Especialización — ${profesion.name}`, width: 320 },
+        window: { title: game.i18n.format("TQ.Dialogo.EspecializacionTitulo", { nombre: profesion.name }), width: 320 },
         content: `<p>${game.i18n.localize("TQ.Dialogo.EligeEspecializacion")}</p><select id="tq-esp-sel" style="width:100%;margin-top:4px;">${opciones}</select>`,
         ok: { label: game.i18n.localize("TQ.Botones.Confirmar"), callback: () => document.getElementById("tq-esp-sel").value }
       });
       if (idxStr !== null && idxStr !== undefined) {
-        for (const { clave, bonus } of (especializaciones[parseInt(idxStr)]?.habilidades ?? [])) {
+        especializacion = especializaciones[parseInt(idxStr)]?.habilidades ?? [];
+        for (const { clave, bonus } of especializacion) {
           if (!clave || !bonus) continue;
           const habilidad = this.system.habilidades?.[clave];
           if (habilidad !== undefined) {
@@ -1703,6 +1759,7 @@ export class TQActor extends Actor {
     }
 
     await this.update(updates);
+    await profesion.update({ "flags.tierras-quebradas.magiaAplicada": magiaAplicada, "flags.tierras-quebradas.especializacion": especializacion });
 
     for (const v of (profesion.system.ventajas ?? [])) {
       await Item.create({
@@ -1714,13 +1771,14 @@ export class TQActor extends Actor {
   // Mismo del anterior
   async _revertirProfesion(profesion) {
     const updates = { "system.profesion": "" };
+    const magiaAplicada = profesion.getFlag("tierras-quebradas", "magiaAplicada");
+    const especializacion = profesion.getFlag("tierras-quebradas", "especializacion") ?? [];
 
-    for (const { clave, bonus } of (profesion.system.habilidades ?? [])) {
+    for (const { clave, bonus } of [...(profesion.system.habilidades ?? []), ...especializacion]) {
       if (!clave || !bonus) continue;
-      const habilidad = this.system.habilidades?.[clave];
-      if (habilidad !== undefined) {
-        updates[`system.habilidades.${clave}.nivel`] = Math.max(0, (habilidad.nivel ?? 0) - bonus);
-      }
+      const destino = this._nivelProfesion(clave);
+      if (!destino || (destino.magia && !magiaAplicada)) continue;
+      updates[destino.ruta] = Math.max(0, (updates[destino.ruta] ?? destino.nivel) - bonus);
     }
     await this.update(updates);
 
@@ -1792,14 +1850,17 @@ export class TQActor extends Actor {
     const ppActual = this.system.puntosPP ?? 0;
     updates["system.puntosPP"] = ppActual - (especie.system.costePP ?? 0);
 
-    if (especie.system.bonusCuerpo)
-      updates["system.caracteristicas.cuerpo.valor"] = Math.min(9, (this.system.caracteristicas?.cuerpo?.valor ?? 5) + especie.system.bonusCuerpo);
-    if (especie.system.bonusMente)
-      updates["system.caracteristicas.mente.valor"] = Math.min(9, (this.system.caracteristicas?.mente?.valor ?? 5) + especie.system.bonusMente);
-    if (especie.system.bonusEspiritu)
-      updates["system.caracteristicas.espiritu.valor"] = Math.min(9, (this.system.caracteristicas?.espiritu?.valor ?? 5) + especie.system.bonusEspiritu);
+    const aplicado = {};
+    for (const [clave, bonus] of [["cuerpo", especie.system.bonusCuerpo], ["mente", especie.system.bonusMente], ["espiritu", especie.system.bonusEspiritu]]) {
+      if (!bonus) continue;
+      const valor = this.system.caracteristicas?.[clave]?.valor ?? 5;
+      const nuevo = Math.max(valor, Math.min(9, valor + bonus));
+      aplicado[clave] = nuevo - valor;
+      updates[`system.caracteristicas.${clave}.valor`] = nuevo;
+    }
 
     await this.update(updates);
+    await especie.update({ "flags.tierras-quebradas.aplicado": { cuerpo: 0, mente: 0, espiritu: 0, ...aplicado }, "flags.tierras-quebradas.puntosRepartidos": 0 });
     ui.notifications.info(game.i18n.format("TQ.Info.EspecieAplicada", { nombre: especie.name, pp: especie.system.costePP }));
   }
 
@@ -1808,34 +1869,88 @@ export class TQActor extends Actor {
 
     updates["system.puntosPP"] = (this.system.puntosPP ?? 0) + (especie.system.costePP ?? 0);
 
-    if (especie.system.bonusCuerpo)
-      updates["system.caracteristicas.cuerpo.valor"] = (this.system.caracteristicas?.cuerpo?.valor ?? 5) - especie.system.bonusCuerpo;
-    if (especie.system.bonusMente)
-      updates["system.caracteristicas.mente.valor"] = (this.system.caracteristicas?.mente?.valor ?? 5) - especie.system.bonusMente;
-    if (especie.system.bonusEspiritu)
-      updates["system.caracteristicas.espiritu.valor"] = (this.system.caracteristicas?.espiritu?.valor ?? 5) - especie.system.bonusEspiritu;
+    const aplicado = especie.getFlag("tierras-quebradas", "aplicado")
+      ?? { cuerpo: especie.system.bonusCuerpo, mente: especie.system.bonusMente, espiritu: especie.system.bonusEspiritu };
+    for (const [clave, bonus] of Object.entries(aplicado)) {
+      if (!bonus) continue;
+      updates[`system.caracteristicas.${clave}.valor`] = (this.system.caracteristicas?.[clave]?.valor ?? 5) - bonus;
+    }
 
     await this.update(updates);
     ui.notifications.info(game.i18n.format("TQ.Info.EspecieRetirada", { nombre: especie.name, pp: especie.system.costePP }));
+    const puntosRepartidos = especie.getFlag("tierras-quebradas", "puntosRepartidos") ?? 0;
+    if (puntosRepartidos) ui.notifications.warn(game.i18n.format("TQ.Warn.EspeciePuntosRepartidos", { nombre: especie.name, n: puntosRepartidos }), { permanent: true });
+  }
+
+  async tirarHeridaProfunda() {
+    const roll = await new Roll("1d3").evaluate();
+    if (game.dice3d) await game.dice3d.showForRoll(roll, game.user, true, null, false);
+    const pd = roll.total;
+    const salud = this.system.salud;
+    const heridas = Object.values(foundry.utils.deepClone(this.system.heridas ?? {}));
+    let idx = heridas.findLastIndex(h => h.tipo === "grave");
+    if (idx < 0) idx = heridas.length - 1;
+    if (idx < 0) idx = heridas.push({ tipo: "grave", descripcion: "", dano: 0, sanando: false }) - 1;
+    heridas[idx].dano = (heridas[idx].dano ?? 0) + pd;
+    const magnitud = heridas[idx].dano;
+    const pv = (salud.pvActual?.valor ?? 0) - pd;
+    const updates = { "system.heridas": heridas, "system.salud.pvActual.valor": Math.max(0, pv) };
+    let estado = "";
+    if (pv <= 0) {
+      const grave = heridas[idx].tipo === "grave";
+      Object.assign(updates, { "system.salud.incapacitado": true, "system.salud.agonia": grave || (salud.agonia ?? false) });
+      estado = game.i18n.format(grave ? "TQ.Lesion.ProfundaAgonia" : "TQ.Lesion.ProfundaIncapacitado", { nombre: this.name });
+    }
+    await this.update(updates);
+    await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion">
+        <div class="tq-card-titulo">${game.i18n.localize("TQ.Lesion.ProfundaTitulo")}</div>
+        <hr/>
+        <p>${game.i18n.format("TQ.Lesion.ProfundaTexto", { nombre: this.name, pd, magnitud, pv: Math.max(0, updates["system.salud.pvActual.valor"]) })}</p>${estado ? `<p><strong>${estado}</strong></p>` : ""}
+      </div>`, ...TQRoll._rollModeData()
+    });
+    return pd;
+  }
+
+  async marcarArmaClavada() {
+    await this.toggleStatusEffect("armaClavada", { active: true });
+    ui.notifications.info(game.i18n.format("TQ.Lesion.Clavada", { nombre: this.name }));
+  }
+
+  async _perderOjo() {
+    const tiene = n => this.items.some(i => i.type === "ventaja" && i.name === n);
+    const tuerto = tiene("Falta de un ojo");
+    const nombre = tuerto ? "Ceguera" : "Falta de un ojo";
+    if (!tiene(nombre)) {
+      const pack = game.packs.get("tierras-quebradas.ventajas");
+      const entrada = pack ? (await pack.getIndex()).find(e => e.name === nombre) : null;
+      const doc = entrada ? await pack.getDocument(entrada._id) : null;
+      if (doc) await this.createEmbeddedDocuments("Item", [doc.toObject()]);
+    }
+    if (tuerto) await this.update({ "system.salud.ceguera": true });
+    ui.notifications.warn(game.i18n.format(tuerto ? "TQ.Lesion.Ciego" : "TQ.Lesion.Tuerto", { nombre: this.name }));
   }
 
   async tirarLesion() {
     const LESIONES = [
-      null, // índice 0 no usado
-      { min: 1, max: 4, titulo: "Pierna o pata inutilizada", tipos: "todas", efecto: "La pierna queda inutilizada. El herido cae al suelo y solo puede desplazarse arrastrándose. Si el arma es <em>cortante</em>, añade efecto de <strong>Desangre</strong>." }, { min: 5, max: 8, titulo: "Brazo o miembro inutilizado", tipos: "todas", efecto: "El brazo queda inutilizado y suelta lo que sostenía. Si el arma es <em>cortante</em>, añade efecto de <strong>Desangre</strong>." }, { min: 9, max: 10, titulo: "Conmoción cerebral", tipos: "contundentes y cortantes", efecto: "Hemorragia interna en el cerebro. El herido tira <strong>Cuerpo</strong> a dificultad igual a la magnitud de la herida para no quedar <strong>Incapacitado</strong>." }, { min: 11, max: 12, titulo: "Herida profunda", tipos: "penetrantes y cortantes", efecto: "El arma se hunde alcanzando órganos internos. Suma <strong>1d3</strong> al daño. Si el arma es <em>penetrante</em>, queda clavada." }, { min: 13, max: 14, titulo: "Deformación facial", tipos: "todas", efecto: "El arma quiebra la mandíbula, cercena la nariz o marca el rostro. La víctima pierde <strong>1 punto de Atractivo</strong> (mínimo −3)." }, { min: 15, max: 17, titulo: "Desangre", tipos: "cortantes y desgarradoras", efecto: "El arma alcanza las vísceras o un vaso sanguíneo importante. La víctima recibe una herida de <strong>Desangre</strong> (1 PD/turno hasta ser tratada con Primeros Auxilios dif. 15)." }, { min: 18, max: 19, titulo: "Dolor extremo", tipos: "todas", efecto: "El golpe es tan doloroso que el herido sufre <strong>−2</strong> a cualquier tirada durante el resto del combate." }, { min: 20, max: 20, titulo: "Pérdida de un ojo", tipos: "penetrantes, cortantes y desgarradoras", efecto: "El herido pierde un ojo: <strong>−2</strong> al uso de armas a distancia. Si ya era tuerto, queda ciego." }
+      null,
+      { min: 1, max: 4, clave: "Pierna" }, { min: 5, max: 8, clave: "Brazo" }, { min: 9, max: 10, clave: "Conmocion" }, { min: 11, max: 12, clave: "Profunda" }, { min: 13, max: 14, clave: "Facial" }, { min: 15, max: 17, clave: "Desangre" }, { min: 18, max: 19, clave: "Dolor" }, { min: 20, max: 20, clave: "Ojo" }
     ];
 
     const roll = await new Roll("1d20").evaluate();
     const resultadoRoll = roll.total;
     const entrada = LESIONES.find(e => e && resultadoRoll >= e.min && resultadoRoll <= e.max);
+    const botones = resultadoRoll >= 11 && resultadoRoll <= 12
+      ? `<div class="tq-card-botones"><button class="tq-lesion-profunda" data-actor-id="${this.uuid}">${game.i18n.localize("TQ.Lesion.Tirar1d3")}</button><button class="tq-lesion-clavada" data-actor-id="${this.uuid}">${game.i18n.localize("TQ.Lesion.ClavadaBoton")}</button></div>`
+      : "";
 
     if (game.dice3d) await game.dice3d.showForRoll(roll, game.user, true, null, false);
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion">
         <div class="tq-card-titulo">${game.i18n.format("TQ.Lesion.Titulo", { resultado: resultadoRoll })}</div>
         <hr/>
-        <p><strong>${entrada.titulo}</strong> <em>(${entrada.tipos})</em></p>
-        <p>${entrada.efecto}</p>
+        <p><strong>${game.i18n.localize(`TQ.Lesion.Tabla.${entrada.clave}.Titulo`)}</strong> <em>(${game.i18n.localize(`TQ.Lesion.Tabla.${entrada.clave}.Tipos`)})</em></p>
+        <p>${game.i18n.localize(`TQ.Lesion.Tabla.${entrada.clave}.Efecto`)}</p>${botones}
       </div>`, ...TQRoll._rollModeData()
     });
 
@@ -1866,6 +1981,8 @@ export class TQActor extends Actor {
       ui.notifications.warn(game.i18n.format("TQ.Lesion.DolorExtremo", { nombre: this.name }));
     }
 
+    if (resultadoRoll === 20) await this._perderOjo();
+
     if (resultadoRoll >= 9 && resultadoRoll <= 10) {
       const magnitud = await DialogV2.prompt({
         window: { title: game.i18n.localize("TQ.Lesion.ConmocionTitulo") }, content: `<div style="padding:8px">
@@ -1876,13 +1993,12 @@ export class TQActor extends Actor {
       if (magnitud) {
     
         const cuerpo = this.system.caracteristicas?.cuerpo?.valor ?? 0;
-        await TQRoll.tirar("Cuerpo (Conmoción cerebral)", cuerpo, magnitud, { actor: this });
+        await TQRoll.tirar(game.i18n.localize("TQ.Lesion.TiradaConmocion"), cuerpo, magnitud, { actor: this });
       }
     }
   }
 
 
-  // calcula los cambios pero no los aplica, el llamador decide
   calcPX(clave, cantidad = 1) {
     const habilidad = this.system.habilidades?.[clave];
     if (!habilidad) return null;
@@ -1917,7 +2033,6 @@ export class TQActor extends Actor {
     }
   }
 
-  // +1 PX a habilidades con éxito marcado, +1 Fortuna por marca de uso de pasiones/rasgos/motivación
   async aplicarFinDeSesionPX() {
     const habs = this.system.habilidades;
     const updates = {};
@@ -1940,7 +2055,7 @@ export class TQActor extends Actor {
     }
 
     const camposMarca = [
-      "pasionAmorUsada", "pasionOdioUsada", "motivacionUsada",
+      "pasionAmorUsada", "pasionOdioUsada", "pasionExtraUsada", "motivacionUsada",
       "rasgoPos1Usada", "rasgoPos2Usada", "rasgoPos3Usada",
       "rasgoNeg1Usada", "rasgoNeg2Usada", "rasgoNeg3Usada"
     ];
@@ -1967,8 +2082,8 @@ export class TQActor extends Actor {
       if (px1.length) msg += `<p><strong>+1 PX:</strong> ${px1.join(", ")}</p>`;
       if (px2.length) msg += `<p><strong>+2 PX:</strong> ${px2.join(", ")}</p>`;
     }
-    if (subidas.length) msg += `<p><strong>Subida de nivel:</strong> ${subidas.map(s => `${s.etiqueta} → Nv. ${s.nivelNuevo}`).join(", ")}</p>`;
-    if (fortunaGanada > 0) msg += `<p><strong>+${fortunaGanada} Fortuna</strong> por marcas de trasfondo.</p>`;
+    if (subidas.length) msg += `<p><strong>${game.i18n.localize("TQ.FinSesion.SubidaNivel")}</strong> ${subidas.map(s => `${s.etiqueta} → ${game.i18n.format("TQ.FinSesion.Nivel", { nivel: s.nivelNuevo })}`).join(", ")}</p>`;
+    if (fortunaGanada > 0) msg += `<p>${game.i18n.format("TQ.FinSesion.FortunaTrasfondo", { fortuna: fortunaGanada })}</p>`;
     msg += `</div>`;
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), content: msg });
   }
@@ -2050,7 +2165,7 @@ export class TQActor extends Actor {
     let msg = `<div class="tq-result-card complicacion"><div class="tq-card-titulo">${game.i18n.format("TQ.FinAventura.Titulo", { nombre: this.name })}</div><hr/>`;
     msg += `<p><strong>+1 PX:</strong> ${nombres.join(", ")}</p>`;
     if (subidas.length) {
-      msg += `<p><strong>Subida de nivel:</strong> ${subidas.map(s => `${s.etiqueta} → Nv. ${s.nivelNuevo}`).join(", ")}</p>`;
+      msg += `<p><strong>${game.i18n.localize("TQ.FinSesion.SubidaNivel")}</strong> ${subidas.map(s => `${s.etiqueta} → ${game.i18n.format("TQ.FinSesion.Nivel", { nivel: s.nivelNuevo })}`).join(", ")}</p>`;
     }
     msg += `</div>`;
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), content: msg });
@@ -2070,6 +2185,7 @@ export class TQActor extends Actor {
   async _onUpdate(changed, options, userId) {
     await super._onUpdate(changed, options, userId);
     if (game.userId !== userId) return;
+    await estadosDesdeSalud(this, changed.system?.salud);
 
     if (changed.system?.lealtad && options._oldLealtad && game.userId === userId) {
       const hitoUpdates = {};
@@ -2085,7 +2201,7 @@ export class TQActor extends Actor {
         if (oldVal < 100 && newVal >= 100) {
           const destMax = this.system.destino?.max ?? 1;
           const destActual = this.system.destino?.actual ?? 0;
-          hitoUpdates["system.destino.max"] = (hitoUpdates["system.destino.max"] ?? destMax)    + 1;
+          hitoUpdates["system.destino.max"] = (hitoUpdates["system.destino.max"] ?? destMax) + 1;
           hitoUpdates["system.destino.actual"] = (hitoUpdates["system.destino.actual"] ?? destActual) + 1;
           msg100.push(r);
         }
@@ -2094,12 +2210,12 @@ export class TQActor extends Actor {
         await this.update(hitoUpdates);
         if (msg50.length) {
           ChatMessage.create({
-            speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-bendicion-msg"><strong>Hito de Lealtad — ${msg50.join(", ")}</strong><p>${this.name} alcanza 50 PL y gana <strong>+1 Espíritu</strong> permanente.</p></div>`
+            speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-bendicion-msg"><strong>${game.i18n.format("TQ.Lealtad.Hito50Titulo", { religiones: msg50.join(", ") })}</strong><p>${game.i18n.format("TQ.Lealtad.Hito50Texto", { nombre: this.name })}</p></div>`
           });
         }
         if (msg100.length) {
           ChatMessage.create({
-            speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-bendicion-msg"><strong>Apoteosis — ${msg100.join(", ")}</strong><p>${this.name} alcanza 100 PL y gana <strong>+1 Destino</strong> permanente. La deidad se manifiesta.</p></div>`
+            speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-bendicion-msg"><strong>${game.i18n.format("TQ.Lealtad.Hito100Titulo", { religiones: msg100.join(", ") })}</strong><p>${game.i18n.format("TQ.Lealtad.Hito100Texto", { nombre: this.name })}</p></div>`
           });
         }
       }
@@ -2121,7 +2237,6 @@ export class TQActor extends Actor {
       return;
     }
 
-    // edición manual de heridas desde la ficha, recibirDanho ya lo cubre automáticamente
     const saludCambiada = changed.system?.salud;
     if (!saludCambiada) return;
     const camposHerida = ["heridasLeves1", "heridasLeves2", "heridasLeves3", "heridasLeves4", "heridasGraves1", "heridasGraves2"];
@@ -2129,7 +2244,7 @@ export class TQActor extends Actor {
 
     if (this.type === "pj" && (saludCambiada.heridasGraves1 === true || saludCambiada.heridasGraves2 === true)) {
       ChatMessage.create({
-        speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion"><div class="tq-card-titulo">${game.i18n.localize("TQ.Combate.DesgasteArmadura")}</div><hr/><p><strong>${this.name}</strong> ha recibido una Herida Grave. Reduce en 1 la Protección de una de sus armaduras.</p></div>`
+        speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="tq-result-card complicacion"><div class="tq-card-titulo">${game.i18n.localize("TQ.Combate.DesgasteArmadura")}</div><hr/><p>${game.i18n.format("TQ.Combate.DesgasteArmaduraTexto", { nombre: this.name })}</p></div>`
       });
     }
 
@@ -2166,7 +2281,7 @@ export class TQActor extends Actor {
         <label for="tok-${t.id}" style="flex:1;cursor:pointer;">${t.name}</label>
         <span style="font-size:0.85em;opacity:0.7;">${t.melee}</span>
       </div>`).join("");
-    return await foundry.applications.api.DialogV2.wait({
+    const ids = await foundry.applications.api.DialogV2.wait({
       window: { title: titulo, width: 320 },
       content: `<div style="padding:4px 0;">${filas}</div>`,
       rejectClose: false,
@@ -2174,9 +2289,10 @@ export class TQActor extends Actor {
         { action: "ok", label: "OK", default: true, callback: (_ev, btn) => {
           return [...btn.form.querySelectorAll("input[type=checkbox]:checked")].map(cb => cb.dataset.id);
         }},
-        { action: "cancel", label: game.i18n.localize("TQ.Cancelar"), callback: () => null }
+        { action: "cancel", label: game.i18n.localize("TQ.Cancelar") }
       ]
-    }) ?? [];
+    });
+    return Array.isArray(ids) ? ids : null;
   }
 
   async _tirarMeleeMultiple(arma, puntuacion, md, modDesglose, targetActor) {
@@ -2200,19 +2316,14 @@ export class TQActor extends Actor {
     if (!modo) return;
 
     const todosTokens = (game.scenes.active?.tokens ?? [])
-      .filter(t => t.actor && t.actor.id !== this.id)
+      .filter(t => t.actor && t.actor.uuid !== this.uuid)
       .map(t => {
         const rival = TQRoll._prepararDatosRival(t.actor);
-        return { id: t.actor.id, name: t.name, melee: rival.puntuacion, danho: rival };
+        return { id: t.actor.uuid, name: t.name, melee: rival.puntuacion, danho: rival };
       });
 
-    const danhoArma = {
-      danoArma: arma.system.danoArma ?? "0",
-      tipo: arma.system.tipo ?? "cortante",
-      md,
-      manos: arma.system.manos ?? "1m",
-      noLetal: arma.system.noLetal ?? false
-    };
+    const danhoArma = { ...this._datosDanhoArma(arma, md), armado: TQRoll.esArmado(arma) };
+    if (this.system.salud?.dolorExtremo) modDesglose.push({ label: game.i18n.localize("TQ.Salud.dolorExtremo"), valor: -2, signo: "−", valorAbs: 2 });
 
     if (modo === "1vsN") {
       const candidatos = todosTokens;
@@ -2227,39 +2338,44 @@ export class TQActor extends Actor {
 
       const optsDialogo = await TQRoll.dialogoTirada(arma.name, puntuacion, {
         actor: this, modo: "melee-multiple", esCombate: true, habClave: arma.system.habilidad,
+        longitudArma: arma.system.longitud ?? "media", maniobraOponentes: oponentes.map(o => ({ id: o.actorId, nombre: o.nombre })),
         modDesglose: modDesglose.length ? modDesglose : null,
         bonificadorDefecto: this._sumModsMagicosHabilidad(arma.system.habilidad, arma.id),
         danho: danhoArma
       });
       if (!optsDialogo) return;
+      if (optsDialogo.dosFortuna) await TQRoll._gastarDosFortuna(this, optsDialogo);
 
       await TQRoll.tirarMeleeMultiple({
         unico: this, unicoPuntuacion: optsDialogo.puntuacionFinal + (optsDialogo.bonificador ?? 0),
         unicoDanho: danhoArma, unicoNombre: this.name, filasOponentes, modo: "1vsN",
         modDesglose: optsDialogo.modDesgloseLocal?.length ? optsDialogo.modDesgloseLocal : null,
-        dosFortuna: optsDialogo.dosFortuna
+        dosFortuna: optsDialogo.dosFortuna,
+        maniobra: optsDialogo.maniobra ? { ...optsDialogo.maniobra, objetivo: optsDialogo.maniobra.objetivo ?? oponentes[0].actorId } : null
       });
     } else {
       if (!targetActor) {
         ui.notifications.warn(game.i18n.localize("TQ.Warn.Nvs1SinDefensor"));
         return;
       }
-      const candidatos = todosTokens.filter(t => t.id !== (targetActor?.id ?? ""));
+      const candidatos = todosTokens.filter(t => t.id !== (targetActor?.uuid ?? ""));
       const idsAliados = await this._dialogoSeleccionTokens(game.i18n.localize("TQ.Melee.SeleccionarAliados"), candidatos);
-      const aliados = (idsAliados ?? []).map(id => candidatos.find(t => t.id === id)).filter(Boolean);
+      if (!idsAliados) return;
+      const aliados = idsAliados.map(id => candidatos.find(t => t.id === id)).filter(Boolean);
 
       const defRival = TQRoll._prepararDatosRival(targetActor);
 
       const [filaDefensor] = await TQRoll.rollOponentesMultiple(
-        [{ actorId: targetActor.id, nombre: targetActor.name, puntuacion: defRival.puntuacion, danho: null }]
+        [{ actorId: targetActor.uuid, nombre: targetActor.name, puntuacion: defRival.puntuacion, danho: null }]
       );
 
       const bonoSuperioridad = aliados.length * 2;
-      const aliadosOponentes = aliados.map(a => ({ actorId: a.id, nombre: a.name, puntuacion: a.melee, danho: danhoArma }));
+      const aliadosOponentes = aliados.map(a => ({ actorId: a.id, nombre: a.name, puntuacion: a.melee, danho: a.danho }));
       const filasAliados = aliadosOponentes.length ? await TQRoll.rollOponentesMultiple(aliadosOponentes, bonoSuperioridad) : [];
 
       const optsJugador = await TQRoll.dialogoTirada(arma.name, puntuacion, {
         actor: this, modo: "melee-multiple", esCombate: true, habClave: arma.system.habilidad,
+        longitudArma: arma.system.longitud ?? "media", maniobraSinBarrido: true,
         modDesglose: modDesglose.length ? modDesglose : null,
         bonificadorDefecto: this._sumModsMagicosHabilidad(arma.system.habilidad, arma.id),
         danho: danhoArma
@@ -2268,12 +2384,12 @@ export class TQActor extends Actor {
 
       let filaPJ;
       if (optsJugador.dosFortuna) {
-        const modoTiradaPJ = game.settings.get("core", "rollMode");
+        const modoTiradaPJ = TQRoll.modoActual();
         const debPJ = this.system?.salud?.debilitado ?? false;
         const carasPJ = debPJ ? 6 : 10;
         const rPJ1 = await TQRoll._tirarExplosivo(carasPJ, modoTiradaPJ);
         const rPJ2 = await TQRoll._tirarExplosivo(carasPJ, modoTiradaPJ);
-        await this.update({ "system.fortuna.actual": Math.max(0, (this.system.fortuna?.actual ?? 0) - 2) });
+        await TQRoll._gastarDosFortuna(this, optsJugador);
         const pjDiceTotal = rPJ1.total + rPJ2.total;
         const pjDadoDisplay = `${TQRoll._dadoDisplay(rPJ1.total, rPJ1.tiradas)} + ${TQRoll._dadoDisplay(rPJ2.total, rPJ2.tiradas)}`;
         const pjPuntuacion = optsJugador.puntuacionFinal + (optsJugador.bonificador ?? 0);
@@ -2284,44 +2400,40 @@ export class TQActor extends Actor {
         );
         await ChatMessage.create({ content: pjContenido, ...TQRoll._rollModeData(modoTiradaPJ) });
         filaPJ = {
-          actorId: this.id, nombre: this.name, puntuacion: pjPuntuacion, danho: danhoArma,
+          actorId: this.uuid, nombre: this.name, puntuacion: pjPuntuacion, danho: danhoArma,
           dadoDisplay: pjDadoDisplay, bonoSuperioridad: bonoSuperioridad || null, total: pjTotal,
-          diceTotal: pjDiceTotal, tiradas: [...rPJ1.tiradas, ...rPJ2.tiradas]
+          diceTotal: pjDiceTotal, tiradas: [...rPJ1.tiradas, ...rPJ2.tiradas],
+          complicaciones: (rPJ1.dado === 1 ? 1 : 0) + (rPJ2.dado === 1 ? 1 : 0)
         };
       } else {
         const pjPuntuacion = optsJugador.puntuacionFinal + (optsJugador.bonificador ?? 0);
         [filaPJ] = await TQRoll.rollOponentesMultiple(
-          [{ actorId: this.id, nombre: this.name, puntuacion: pjPuntuacion, danho: danhoArma }],
+          [{ actorId: this.uuid, nombre: this.name, puntuacion: pjPuntuacion, danho: danhoArma }],
           bonoSuperioridad
         );
       }
 
       const filasOponentes = [filaPJ, ...filasAliados];
-      const defDanho = { danoArma: defRival.danoArma, tipo: defRival.tipo, md: defRival.md, manos: "1m", noLetal: false, bonoDano: 0 };
+      const defDanho = { danoArma: defRival.danoArma, tipo: defRival.tipo, md: defRival.md, manos: "1m", noLetal: defRival.noLetal ?? false, bonoDano: 0, armado: defRival.armado };
 
       await TQRoll.tirarMeleeMultiple({
         unico: targetActor, unicoPuntuacion: defRival.puntuacion, unicoDanho: defDanho,
-        unicoNombre: targetActor?.name ?? "Defensor",
+        unicoNombre: targetActor?.name ?? game.i18n.localize("TQ.Combate.Defensor"),
         filasOponentes, modo: "Nvs1",
-        modDesglose: null, dosFortuna: false, pjActorId: this.id,
+        modDesglose: null, dosFortuna: optsJugador.dosFortuna, pjActorId: this.uuid,
         unicoDicePreroll: filaDefensor.diceTotal,
         unicoTiradasPreroll: filaDefensor.tiradas,
-        unicoDadoDisplayPreroll: filaDefensor.dadoDisplay
+        unicoDadoDisplayPreroll: filaDefensor.dadoDisplay,
+        maniobra: optsJugador.maniobra ? { ...optsJugador.maniobra, objetivo: targetActor.uuid, rivalArma: TQRoll._armaRivalDe(defRival) } : null
       });
     }
   }
 
   async _tirarGolpeAislado(arma, puntuacion, md, tipoAccion, modDesglose, targetActor) {
     const habClave = arma.system.habilidad;
-    const danho = {
-      danoArma: arma.system.danoArma ?? "0",
-      tipo: arma.system.tipo ?? "cortante",
-      md,
-      manos: arma.system.manos ?? "1m",
-      noLetal: arma.system.noLetal ?? false
-    };
+    const danho = this._datosDanhoArma(arma, md);
 
-    const _getDefensorDatos = (actor) => {
+    const _datosDefensa = (actor) => {
       if (!actor) return null;
       if (actor.type === "pj") {
         const esquivar = actor.system.habilidades?.esquivar;
@@ -2349,6 +2461,11 @@ export class TQActor extends Actor {
       return { puntuacion: agilidad, habLabel: game.i18n.localize("TQ.Bases.agilidad"), debilitado: actor.system.salud?.debilitado ?? false };
     };
 
+    const _getDefensorDatos = (actor) => {
+      const datos = _datosDefensa(actor);
+      return datos && { ...datos, puntuacion: datos.puntuacion + actor._bonoDemoniaco("esquivar") };
+    };
+
     const actoresEscena = [];
     const actoresMap = new Map();
     if (!targetActor) {
@@ -2358,7 +2475,7 @@ export class TQActor extends Actor {
         if (!actoresMap.has(actor.uuid)) {
           const dd = _getDefensorDatos(actor);
           actoresMap.set(actor.uuid, actor);
-          actoresEscena.push({ uuid: actor.uuid, name: actor.name, puntuacion: dd?.puntuacion ?? 0, habLabel: dd?.habLabel ?? "Esquivar", debilitado: dd?.debilitado ?? false });
+          actoresEscena.push({ uuid: actor.uuid, name: actor.name, puntuacion: dd?.puntuacion ?? 0, habLabel: dd?.habLabel ?? game.i18n.localize("TQ.Habilidades.esquivar"), debilitado: dd?.debilitado ?? false });
         }
       }
     }
@@ -2406,6 +2523,7 @@ export class TQActor extends Actor {
       esCombate: true,
       habClave,
       modDesglose: modDesglose.length ? modDesglose : null,
+      bonificadorDefecto: this._sumModsMagicosHabilidad(habClave, arma.id),
       danho,
       rivalDatosGA,
       actoresMapGA: actoresMap,
@@ -2420,19 +2538,38 @@ export class TQActor extends Actor {
     }
   }
 
+  async _tirarExplosion(arma) {
+    const [, cantidad, caras] = String(arma.system.danoArma ?? "").match(/^\s*(\d+)d(\d+)/) ?? [];
+    if (!cantidad) return ui.notifications.warn(game.i18n.format("TQ.Explosion.SinDados", { nombre: arma.name }));
+    const dados = [];
+    for (let i = 0; i < Number(cantidad); i++) dados.push((await new Roll(`1d${caras}`).evaluate()).total);
+    const filas = dados.map((_, i) => {
+      const cuantos = dados.length - i;
+      const pd = dados.slice(0, cuantos).reduce((a, b) => a + b, 0);
+      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0;">
+        <span>${i * 2}-${(i + 1) * 2} m: <strong>${pd} PD</strong> (${cuantos}d${caras})</span>
+        <button class="tq-explosion-aplicar" type="button" data-danho="${pd}" style="width:auto;flex-shrink:0;">${game.i18n.localize("TQ.Botones.AplicarDanho")}</button>
+      </div>`;
+    }).join("");
+    await ChatMessage.create({
+      speaker: ChatMessage.getSpeaker({ actor: this }),
+      content: `<div class="tq-tirada-resultado parcial tq-tablas-card">
+  <div class="tq-chat-header"><span class="tq-chat-etiqueta">${arma.name}</span></div>
+  <p style="text-align:center;margin:6px 0;"><i class="fas fa-dice-d6"></i> ${cantidad}d${caras}: ${dados.join(" + ")} = <strong>${dados.reduce((a, b) => a + b, 0)} PD</strong></p>
+  ${filas}
+  <p style="font-size:11px;margin:6px 0 0;">${game.i18n.localize("TQ.Explosion.Ayuda")}</p>
+</div>`,
+      ...TQRoll._rollModeData()
+    });
+  }
+
   async _tirarDistanciaEnfrentada(arma, puntuacion, md, reaccion, modDesglose, targetActor) {
     const habClave = arma.system.habilidad;
     const modos = reaccion === "a-cubierto" ? "distancia-cubierto" : "distancia-escudo";
     const esProyectil = arma.system.alcance === "proyectil";
-    const danho = {
-      danoArma: arma.system.danoArma ?? "0",
-      tipo: arma.system.tipo ?? "cortante",
-      md,
-      manos: arma.system.manos ?? "1m",
-      noLetal: arma.system.noLetal ?? false
-    };
+    const danho = this._datosDanhoArma(arma, md);
 
-    const _getDefensorDatos = (actor) => {
+    const _datosDefensa = (actor) => {
       if (!actor) return null;
       if (modos === "distancia-cubierto") {
         if (actor.type === "pj") {
@@ -2465,6 +2602,11 @@ export class TQActor extends Actor {
       }
     };
 
+    const _getDefensorDatos = (actor) => {
+      const datos = _datosDefensa(actor);
+      return datos && { ...datos, puntuacion: datos.puntuacion + actor._bonoDemoniaco(modos === "distancia-cubierto" ? "esquivar" : "escudo") };
+    };
+
     const actoresEscena = [];
     const actoresMap = new Map();
     if (!targetActor) {
@@ -2474,7 +2616,7 @@ export class TQActor extends Actor {
         if (!actoresMap.has(actor.uuid)) {
           const dd = _getDefensorDatos(actor);
           actoresMap.set(actor.uuid, actor);
-          actoresEscena.push({ uuid: actor.uuid, name: actor.name, puntuacion: dd?.puntuacion ?? 0, habLabel: dd?.habLabel ?? "Esquivar" });
+          actoresEscena.push({ uuid: actor.uuid, name: actor.name, puntuacion: dd?.puntuacion ?? 0, habLabel: dd?.habLabel ?? game.i18n.localize("TQ.Habilidades.esquivar") });
         }
       }
     }
@@ -2513,6 +2655,7 @@ export class TQActor extends Actor {
       esCombate: true,
       habClave,
       modDesglose: modDesglose.length ? modDesglose : null,
+      bonificadorDefecto: this._sumModsMagicosHabilidad(habClave, arma.id),
       danho,
       rivalDatosDA,
       actoresMapDA: actoresMap,
@@ -2579,15 +2722,15 @@ export class TQActor extends Actor {
           habSel.disabled = !habs.length;
           habSel.innerHTML = habs.length
             ? habs.map(h => `<option value="${h.total}|${h.nombre}">${h.nombre} (${h.total})</option>`).join("")
-            : `<option value="">— Elige actor primero —</option>`;
+            : `<option value="">${game.i18n.localize("TQ.Dialogo.EligeActorPrimero")}</option>`;
         });
       });
     }
 
     const config = await DialogV2.wait({
-      window: { title: "Tirada Enfrentada", width: 380 }, content: contenido, rejectClose: false, buttons: [
+      window: { title: game.i18n.localize("TQ.Tirada.Enfrentada"), width: 380 }, content: contenido, rejectClose: false, buttons: [
         {
-          action: "lanzar", label: "Lanzar", default: true, callback: (_ev, button) => {
+          action: "lanzar", label: game.i18n.localize("TQ.Botones.Lanzar"), default: true, callback: (_ev, button) => {
             const campos = button.form.elements;
             const habVal = campos.habOponente?.value;
             if (!habVal) return null;
@@ -2596,7 +2739,7 @@ export class TQActor extends Actor {
               habTotalB: parseInt(habVal.substring(0, sep)), habNombreB: habVal.substring(sep + 1), actorUuid: campos.actorUuid?.value ?? null, mod: parseInt(campos.modificador?.value) || 0
             };
           }
-        }, { action: "cancelar", label: "Cancelar" }
+        }, { action: "cancelar", label: game.i18n.localize("TQ.Botones.Cancelar") }
       ]
     });
 

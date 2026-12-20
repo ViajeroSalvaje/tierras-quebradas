@@ -2,7 +2,7 @@ const { HandlebarsApplicationMixin, ApplicationV2, DialogV2 } = foundry.applicat
 
 export class DirectorWidget extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
-    id: "tq-director-widget", classes: ["tierras-quebradas", "director-widget"], position: { width: 230, height: "auto", top: 80, left: 5 }, window: { title: "Director", resizable: false, minimizable: true }
+    id: "tq-director-widget", classes: ["tierras-quebradas", "director-widget"], position: { width: 230, height: "auto", top: 80, left: 5 }, window: { title: "TQ.Director.Titulo", resizable: false, minimizable: true }
   };
 
   static PARTS = {
@@ -60,18 +60,18 @@ export class DirectorWidget extends HandlebarsApplicationMixin(ApplicationV2) {
       <div>
         <label>${game.i18n.localize("TQ.Director.Pasion")}</label>
         <select id="tq-dp-tipo" style="width:100%;">
-          <option value="amor">Amor</option>
-          <option value="odio">Odio</option>
-          <option value="extra" id="tq-dp-extra" hidden>Pasión Extra</option>
+          <option value="amor">${game.i18n.localize("TQ.Director.Amor")}</option>
+          <option value="odio">${game.i18n.localize("TQ.Director.Odio")}</option>
+          <option value="extra" id="tq-dp-extra" hidden>${game.i18n.localize("TQ.Director.PasionExtra")}</option>
         </select>
       </div>
       <div>
         <label>${game.i18n.localize("TQ.Director.DifResistencia")}</label>
         <select id="tq-dp-dif" style="width:100%;">
-          <option value="9">Fácil (9)</option>
-          <option value="12" selected>Normal (12)</option>
-          <option value="15">Difícil (15)</option>
-          <option value="18">Muy Difícil (18)</option>
+          <option value="9">${game.i18n.localize("TQ.Director.DifFacil")}</option>
+          <option value="12" selected>${game.i18n.localize("TQ.Director.DifNormal")}</option>
+          <option value="15">${game.i18n.localize("TQ.Director.DifDificil")}</option>
+          <option value="18">${game.i18n.localize("TQ.Director.DifMuyDificil")}</option>
         </select>
       </div>
     </div>`;
@@ -98,10 +98,10 @@ export class DirectorWidget extends HandlebarsApplicationMixin(ApplicationV2) {
     const actor = game.actors.get(result.actorId);
     if (!actor) return;
     const pasionNombre = result.tipo === "amor"
-      ? (actor.system.pasionAmor || "Amor")
+      ? (actor.system.pasionAmor || game.i18n.localize("TQ.Director.Amor"))
       : result.tipo === "odio"
-      ? (actor.system.pasionOdio || "Odio")
-      : (actor.system.pasionExtra || "Pasión Extra");
+      ? (actor.system.pasionOdio || game.i18n.localize("TQ.Director.Odio"))
+      : (actor.system.pasionExtra || game.i18n.localize("TQ.Director.PasionExtra"));
 
     await ChatMessage.create({
       content: `<div class="tq-result-card complicacion">

@@ -1,13 +1,19 @@
+import { difToVM } from "./ArtefactoCreator.mjs";
+import { TQRoll } from "../rolls/TQRoll.mjs";
+import { norm } from "../helpers/importerComun.mjs";
+
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
 const TIPOS_MOV = ["Andar", "Correr", "Nadar", "Trepar", "Volar", "Escalar"];
 const VELOCIDADES = ["lento", "normal", "rapido"];
+const BASES = ["agilidad", "comunicacion", "cultura", "hechiceria", "percepcion", "tecnica", "vigor"];
+const MAX_DEBILIDADES = 2;
 
 export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     classes: ["tierras-quebradas", "tq-creator"],
     position: { width: 560, height: 580 },
-    window: { title: "Creador de Autómata de la Ley", resizable: true },
+    window: { title: "TQ.Automata.CreadorTitulo", resizable: true },
     form: { submitOnChange: false, closeOnSubmit: false }
   };
 
@@ -18,7 +24,8 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   _paso = 1;
 
   _estado = {
-    nombre: "", teaurgoId: null, teaurgoNombre: "", teaurgoNombreManual: "", teaurgoMente: 0, teaurgoMenteManual: 0,
+    nombre: "", teaurgoId: null, teaurgoNombre: "", teaurgoNombreManual: "", teaurgoMente: 0, teaurgoMenteManual: 0, teaurgoAcademiaManual: 0, teaurgoArtesaniaManual: 0,
+    planoAjeno: false, resultadoAcademia: 0, resultadoArtesania: 0,
     vmDisponible: 0, poolHabilidades: 0,
     caracteristicaPrincipal: "cuerpo", cuerpo: 0, mente: 0, tamano: 0,
     habilidades: [],
@@ -27,7 +34,8 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     boostsHab: {},
     poderes: [],
     debilidades: [],
-    espiritu: 0
+    espiritu: 0,
+    tirado: {}
   };
 
   static open() { return new AutomataCreator().render(true); }
@@ -47,26 +55,26 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     const armaduraBase = Math.floor((estado.cuerpo || 0) / 2);
 
     const pasos = [
-      { num: 1, label: "Base" }, { num: 2, label: "Stats" }, { num: 3, label: "Habilidades" },
-      { num: 4, label: "VM" }, { num: 5, label: "Virtud" }, { num: 6, label: "Resumen" }
-    ].map(p => ({ ...p, activo: p.num === this._paso, completado: p.num < this._paso }));
+      { num: 1 }, { num: 2 }, { num: 3 }, { num: 4 }, { num: 5 }, { num: 6 }, { num: 7 }
+    ].map(p => ({ ...p, label: game.i18n.localize(`TQ.Automata.Paso.${p.num}`), activo: p.num === this._paso, completado: p.num < this._paso }));
 
     const vmLibre = vmEfectivo - this._vmMovimiento() - this._vmMejoras() - this._vmPoderes();
-    const boostsPuntos = Object.values(estado.boostsHab).reduce((acc, v) => acc + (v || 0), 0);
 
     return {
       paso: this._paso, paso1: this._paso === 1, paso2: this._paso === 2,
-      paso3: this._paso === 3, paso4: this._paso === 4, paso5: this._paso === 5, paso6: this._paso === 6,
+      paso3: this._paso === 3, paso4: this._paso === 4, paso5: this._paso === 5, paso6: this._paso === 6, paso7: this._paso === 7,
+      difFabricacion: this._difFabricacion(), academiaAprobada: this._academiaAprobada(),
+      tieneTeaurgo: !!(estado.teaurgoId || (estado.teaurgoNombreManual && estado.teaurgoMenteManual > 0)),
       pasos, estado, actores, vmDebilidades, vmEfectivo, vmGastado, vmRestante, armaduraBase,
       poolGastado, poolRestante: estado.poolHabilidades - poolGastado,
       tiposMov: TIPOS_MOV, velocidades: VELOCIDADES,
       vmMov: this._vmMovimiento(), vmMejoras: this._vmMejoras(),
       vmBoosts: this._vmBoosts(), vmPoderes: this._vmPoderes(),
-      puntosBoostDisponibles: vmLibre * 3 - boostsPuntos,
+      puntosBoostDisponibles: vmLibre - this._vmBoosts(),
       cuerpoFinal: (estado.cuerpo || 0) + (estado.mejoras.cuerpo || 0),
       menteFinal: (estado.mente || 0) + (estado.mejoras.mente || 0),
       tamanoFinal: (estado.tamano || 0) + (estado.mejoras.tamano || 0),
-      armaduraFinal: armaduraBase + (estado.mejoras.armadura || 0),
+      armaduraFinal: Math.floor(((estado.cuerpo || 0) + (estado.mejoras.cuerpo || 0)) / 2) + (estado.mejoras.armadura || 0),
       coste: estado.vmDisponible * 1000,
       movimientoStr: estado.movimientos.map(m => `${m.tipo}, ${m.velocidad}`).join(". ") + (estado.movimientos.length ? "." : ""),
       habilidadesResumen: estado.habilidades.map(h => ({ nombre: h.nombre, nivel: (h.nivel || 0) + (estado.boostsHab[h.nombre] || 0) }))
@@ -84,14 +92,49 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   _vmMejoras() { return Object.values(this._estado.mejoras).reduce((acc, v) => acc + (v || 0), 0); }
-  _vmBoosts() { return Math.floor(Object.values(this._estado.boostsHab).reduce((acc, v) => acc + (v || 0), 0) / 3); }
+  _vmBoosts() { return Object.values(this._estado.boostsHab).reduce((acc, v) => acc + Math.ceil((v || 0) / 3), 0); }
   _vmPoderes() { return this._estado.poderes.reduce((acc, p) => acc + (p.vm || 0), 0); }
   _vmTotal() { return this._vmMovimiento() + this._vmMejoras() + this._vmBoosts() + this._vmPoderes(); }
+
+  async _tirar(campo, formula) {
+    if (this._estado.tirado[campo]) return;
+    const roll = await new Roll(formula).evaluate();
+    await roll.toMessage({ flavor: game.i18n.format("TQ.Automata.TiradaStat", { stat: game.i18n.localize(`TQ.Caracteristicas.${campo}`), nombre: this._estado.nombre }), ...TQRoll._rollModeData() });
+    this._estado[campo] = roll.total;
+    this._estado.tirado[campo] = true;
+    this.render();
+  }
+
+  async _baseDe(nombre) {
+    const pack = game.packs.get("tierras-quebradas.habilidades");
+    const doc = (pack ? await pack.getDocuments() : []).find(d => norm(d.name) === norm(nombre));
+    if (doc) return { base: doc.system.base, estorbo: doc.system.estorbo ?? 0 };
+    const { DialogV2 } = foundry.applications.api;
+    const opciones = BASES.map(b => `<option value="${b}">${game.i18n.localize(`TQ.Bases.${b}`)}</option>`).join("");
+    const base = await DialogV2.prompt({
+      window: { title: nombre },
+      content: `<p>${game.i18n.format("TQ.Automata.ElegirBase", { nombre })}</p><select name="base">${opciones}</select>`,
+      ok: { label: game.i18n.localize("TQ.Botones.Anadir"), callback: (_ev, btn) => btn.form.elements.base.value }
+    }).catch(() => null);
+    return base ? { base, estorbo: 0 } : null;
+  }
+
+  _difFabricacion() { return this._estado.vmDisponible * 2; }
+  _academiaAprobada() { const e = this._estado; return e.planoAjeno || (e.resultadoAcademia > 0 && e.resultadoAcademia >= this._difFabricacion()); }
+
+  _guardarPaso5(el) {
+    this._estado.planoAjeno = el.querySelector("[name=planoAjeno]")?.checked ?? this._estado.planoAjeno;
+    this._estado.resultadoAcademia = parseInt(el.querySelector("[name=resultadoAcademia]")?.value) || 0;
+    const artesania = el.querySelector("[name=resultadoArtesania]");
+    if (artesania && !artesania.disabled) this._estado.resultadoArtesania = parseInt(artesania.value) || 0;
+  }
 
   _guardarPaso1(el) {
     this._estado.nombre = el.querySelector("[name=nombre]")?.value?.trim() ?? this._estado.nombre;
     this._estado.teaurgoNombreManual = el.querySelector("[name=teaurgoNombreManual]")?.value?.trim() ?? "";
     this._estado.teaurgoMenteManual = parseInt(el.querySelector("[name=teaurgoMenteManual]")?.value) || 0;
+    this._estado.teaurgoAcademiaManual = parseInt(el.querySelector("[name=teaurgoAcademiaManual]")?.value) || 0;
+    this._estado.teaurgoArtesaniaManual = parseInt(el.querySelector("[name=teaurgoArtesaniaManual]")?.value) || 0;
     const sel = el.querySelector("[name=teaurgoId]");
     if (sel?.value) {
       this._estado.teaurgoId = sel.value;
@@ -127,24 +170,35 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   _guardarPasoActual(el) {
     if (this._paso === 1) this._guardarPaso1(el);
     if (this._paso === 4) this._guardarPaso4(el);
+    if (this._paso === 5) this._guardarPaso5(el);
   }
 
   _validarPasoActual(el) {
     if (this._paso === 1) {
       this._guardarPaso1(el);
-      if (!this._estado.nombre) { ui.notifications.warn("Introduce un nombre para el autómata."); return false; }
+      if (!this._estado.nombre) { ui.notifications.warn(game.i18n.localize("TQ.Automata.FaltaNombre")); return false; }
       if (!this._estado.teaurgoId) {
-        if (!this._estado.teaurgoNombreManual) { ui.notifications.warn("Selecciona el teúrgo creador o introduce su nombre manualmente."); return false; }
-        if (!this._estado.teaurgoMenteManual) { ui.notifications.warn("Introduce el valor de Mente del teúrgo creador."); return false; }
+        if (!this._estado.teaurgoNombreManual) { ui.notifications.warn(game.i18n.localize("TQ.Automata.FaltaTeurgo")); return false; }
+        if (!this._estado.teaurgoMenteManual) { ui.notifications.warn(game.i18n.localize("TQ.Automata.FaltaMente")); return false; }
       }
     }
     if (this._paso === 2) {
-      if (!this._estado.cuerpo || !this._estado.mente) { ui.notifications.warn("Tira todas las características antes de continuar."); return false; }
+      if (!this._estado.cuerpo || !this._estado.mente) { ui.notifications.warn(game.i18n.localize("TQ.Automata.FaltanCaracteristicas")); return false; }
+    }
+    if (this._paso === 3) {
+      const gastado = this._estado.habilidades.reduce((acc, h) => acc + (h.nivel || 0), 0);
+      if (gastado > this._estado.poolHabilidades) { ui.notifications.warn(game.i18n.localize("TQ.Automata.PoolExcedido")); return false; }
     }
     if (this._paso === 4) {
       this._guardarPaso4(el);
       const vmEfectivo = this._estado.vmDisponible + this._estado.debilidades.length;
-      if (this._vmTotal() > vmEfectivo) { ui.notifications.warn("Has gastado más VM del disponible."); return false; }
+      if (this._vmTotal() > vmEfectivo) { ui.notifications.warn(game.i18n.localize("TQ.Automata.VMExcedido")); return false; }
+    }
+    if (this._paso === 5) {
+      this._guardarPaso5(el);
+      const e = this._estado, dif = this._difFabricacion();
+      if (!this._academiaAprobada()) { ui.notifications.warn(game.i18n.localize("TQ.ArtefactoCreador.FaltaAcademia")); return false; }
+      if (!(e.resultadoArtesania > 0 && e.resultadoArtesania >= dif)) { ui.notifications.warn(game.i18n.localize("TQ.ArtefactoCreador.FaltaArtesania")); return false; }
     }
     return true;
   }
@@ -169,9 +223,8 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
 
   _actualizarBoostDisplay(el) {
     const estado = this._estado;
-    const totalPuntos = Object.values(estado.boostsHab).reduce((acc, v) => acc + (v || 0), 0);
     const vmEfectivo = estado.vmDisponible + estado.debilidades.length;
-    const disponibles = (vmEfectivo - this._vmMovimiento() - this._vmMejoras() - this._vmPoderes()) * 3 - totalPuntos;
+    const disponibles = vmEfectivo - this._vmMovimiento() - this._vmMejoras() - this._vmPoderes() - this._vmBoosts();
     const span = el.querySelector(".boost-pts-restante");
     if (span) { span.textContent = disponibles; span.classList.toggle("tq-rojo", disponibles < 0); }
   }
@@ -244,41 +297,31 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this._paso === 2) {
       el.querySelectorAll(".tq-radio-btn").forEach(span => {
         span.addEventListener("click", () => {
+          if (this._estado.tirado.cuerpo || this._estado.tirado.mente) return;
           this._estado.caracteristicaPrincipal = span.dataset.principal;
           this.render();
         });
       });
 
-      el.querySelector(".tirar-cuerpo")?.addEventListener("click", async () => {
-        const formula = this._estado.caracteristicaPrincipal === "cuerpo" ? "1d10+2" : "1d6+2";
-        const roll = await new Roll(formula).evaluate();
-        this._estado.cuerpo = roll.total;
-        this.render();
-      });
-      el.querySelector(".tirar-mente")?.addEventListener("click", async () => {
-        const formula = this._estado.caracteristicaPrincipal === "mente" ? "1d10+2" : "1d6+2";
-        const roll = await new Roll(formula).evaluate();
-        this._estado.mente = roll.total;
-        this.render();
-      });
-      el.querySelector(".tirar-tamano")?.addEventListener("click", async () => {
-        const roll = await new Roll("1d6-1d6").evaluate();
-        this._estado.tamano = roll.total;
-        this.render();
-      });
+      const principal = c => this._estado.caracteristicaPrincipal === c ? "1d10+2" : "1d6+2";
+      el.querySelector(".tirar-cuerpo")?.addEventListener("click", () => this._tirar("cuerpo", principal("cuerpo")));
+      el.querySelector(".tirar-mente")?.addEventListener("click", () => this._tirar("mente", principal("mente")));
+      el.querySelector(".tirar-tamano")?.addEventListener("click", () => this._tirar("tamano", "1d6-1d6"));
     }
 
     if (this._paso === 3) {
       el.querySelector(".hab-anadir")?.addEventListener("click", async () => {
         const { DialogV2 } = foundry.applications.api;
         const nombre = await DialogV2.prompt({
-          window: { title: "Añadir habilidad" },
-          content: `<input type="text" name="nombre" placeholder="Nombre de la habilidad" autofocus />`,
-          ok: { label: "Añadir", callback: (_ev, btn) => btn.form.elements.nombre.value.trim() }
+          window: { title: game.i18n.localize("TQ.Tooltips.AnadirHabilidad") },
+          content: `<input type="text" name="nombre" placeholder="${game.i18n.localize("TQ.Placeholders.NombreHabilidad")}" autofocus />`,
+          ok: { label: game.i18n.localize("TQ.Botones.Anadir"), callback: (_ev, btn) => btn.form.elements.nombre.value.trim() }
         }).catch(() => null);
         if (!nombre) return;
         if (this._estado.habilidades.some(h => h.nombre === nombre)) return;
-        this._estado.habilidades.push({ nombre, nivel: 0 });
+        const base = await this._baseDe(nombre);
+        if (!base) return;
+        this._estado.habilidades.push({ nombre, nivel: 0, ...base });
         this.render();
       });
 
@@ -309,9 +352,9 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
           let data;
           try { data = JSON.parse(ev.dataTransfer.getData("text/plain")); } catch { return; }
           const item = await fromUuid(data.uuid);
-          if (!item || item.type !== "habilidad") { ui.notifications.warn("Solo se pueden añadir items de tipo Habilidad."); return; }
+          if (!item || item.type !== "habilidad") { ui.notifications.warn(game.i18n.localize("TQ.Automata.SoloHabilidades")); return; }
           if (this._estado.habilidades.some(h => h.nombre === item.name)) return;
-          this._estado.habilidades.push({ nombre: item.name, nivel: 0 });
+          this._estado.habilidades.push({ nombre: item.name, nivel: 0, base: item.system.base, estorbo: item.system.estorbo ?? 0 });
           this.render();
         });
       }
@@ -362,14 +405,15 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
           try { data = JSON.parse(ev.dataTransfer.getData("text/plain")); } catch { return; }
           if (data.type !== "Item") return;
           const item = await fromUuid(data.uuid);
-          if (!item || item.type !== "caracteristicaBestiario" || item.system.tipo !== "rasgo") {
-            ui.notifications.warn("Solo se pueden añadir Rasgos / Poderes del compendio de Bestiario.");
+          const esHechizo = item?.type === "hechizo";
+          if (!item || (!esHechizo && (item.type !== "caracteristicaBestiario" || item.system.tipo !== "rasgo"))) {
+            ui.notifications.warn(game.i18n.localize("TQ.Automata.SoloRasgos"));
             return;
           }
           if (this._estado.poderes.some(p => p.uuid === data.uuid)) return;
-          const vm = item.system.vm || 1;
+          const vm = esHechizo ? difToVM(item.system.dificultad ?? 15) : (item.system.vm || 1);
           const vmRestante = this._estado.vmDisponible + this._estado.debilidades.length - this._vmTotal();
-          if (vm > vmRestante) { ui.notifications.warn(`VM insuficiente. Necesitas ${vm} VM pero solo quedan ${vmRestante}.`); return; }
+          if (vm > vmRestante) { ui.notifications.warn(game.i18n.format("TQ.Automata.VMInsuficiente", { vm, restante: vmRestante })); return; }
           this._guardarPaso4(el);
           this._estado.poderes.push({ nombre: item.name, vm, uuid: data.uuid });
           this._actualizarVMDisplay();
@@ -397,10 +441,10 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
       };
 
       el.querySelector(".poder-anadir")?.addEventListener("click", () => {
-        capturarItemTemporal({ name: "Nuevo Rasgo", type: "caracteristicaBestiario", system: { tipo: "rasgo", vm: 1 } }, (live) => {
+        capturarItemTemporal({ name: game.i18n.localize("TQ.Nuevo.rasgo"), type: "caracteristicaBestiario", system: { tipo: "rasgo", vm: 1 } }, (live) => {
           const vm = live.system.vm || 0;
           const vmRestante = this._estado.vmDisponible + this._estado.debilidades.length - this._vmTotal();
-          if (vm > vmRestante) { ui.notifications.warn(`VM insuficiente. Necesitas ${vm} VM pero solo quedan ${vmRestante}.`); return; }
+          if (vm > vmRestante) { ui.notifications.warn(game.i18n.format("TQ.Automata.VMInsuficiente", { vm, restante: vmRestante })); return; }
           this._guardarPaso4(el);
           this._estado.poderes.push({ nombre: live.name, vm, uuid: null, _itemData: live.toObject() });
           this._actualizarVMDisplay();
@@ -418,7 +462,9 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
       });
 
       el.querySelector(".debilidad-anadir")?.addEventListener("click", () => {
-        capturarItemTemporal({ name: "Nueva Debilidad", type: "caracteristicaBestiario", system: { tipo: "debilidad" } }, (live) => {
+        if (this._estado.debilidades.length >= MAX_DEBILIDADES) { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.MaxDebilidades")); return; }
+        capturarItemTemporal({ name: game.i18n.localize("TQ.Nuevo.debilidad"), type: "caracteristicaBestiario", system: { tipo: "debilidad" } }, (live) => {
+          if (this._estado.debilidades.length >= MAX_DEBILIDADES) { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.MaxDebilidades")); return; }
           if (this._estado.debilidades.some(d => d.nombre === live.name)) return;
           this._guardarPaso4(el);
           this._estado.debilidades.push({ nombre: live.name, uuid: null, _itemData: live.toObject() });
@@ -446,9 +492,10 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
           if (data.type !== "Item") return;
           const item = await fromUuid(data.uuid);
           if (!item || item.type !== "caracteristicaBestiario" || item.system.tipo !== "debilidad") {
-            ui.notifications.warn("Solo se pueden añadir Debilidades del compendio de Bestiario.");
+            ui.notifications.warn(game.i18n.localize("TQ.Automata.SoloDebilidades"));
             return;
           }
+          if (this._estado.debilidades.length >= MAX_DEBILIDADES) { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.MaxDebilidades")); return; }
           if (this._estado.debilidades.some(d => d.nombre === item.name)) return;
           this._guardarPaso4(el);
           this._estado.debilidades.push({ nombre: item.name, uuid: data.uuid });
@@ -457,7 +504,9 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
       }
 
       el.querySelector(".debilidad-aleatoria")?.addEventListener("click", async () => {
-        const n = Math.max(1, parseInt(el.querySelector(".debilidad-aleatoria-num")?.value) || 1);
+        const hueco = MAX_DEBILIDADES - this._estado.debilidades.length;
+        if (hueco <= 0) { ui.notifications.warn(game.i18n.localize("TQ.DemonioAsistente.MaxDebilidades")); return; }
+        const n = Math.min(hueco, Math.max(1, parseInt(el.querySelector(".debilidad-aleatoria-num")?.value) || 1));
         const tablaPack = game.packs.get("tierras-quebradas.tablas-sucesos");
         let tabla = null;
         if (tablaPack) {
@@ -465,7 +514,7 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
           tabla = docs.find(t => t.name === "Debilidades de Bestiario");
         }
         if (!tabla) tabla = game.tables.getName("Debilidades de Bestiario");
-        if (!tabla) { ui.notifications.warn("No se encontró la tabla 'Debilidades de Bestiario'."); return; }
+        if (!tabla) { ui.notifications.warn(game.i18n.localize("TQ.Automata.SinTablaDebilidades")); return; }
 
         const packBestiario = game.packs.get("tierras-quebradas.rasgos-bestiario");
         let debCache = null;
@@ -492,6 +541,7 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
         for (let i = 0; i < n; i++) {
           const draw = await tabla.draw({ displayChat: false });
           for (const result of draw.results) {
+            if (this._estado.debilidades.length >= MAX_DEBILIDADES) break;
             const item = await resolver(result);
             const nombre = item?.name ?? result.text?.split(":")[0].trim();
             if (!nombre || yaPresentes.has(nombre)) continue;
@@ -505,11 +555,27 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     if (this._paso === 5) {
-      el.querySelector(".tirar-espiritu")?.addEventListener("click", async () => {
-        const roll = await new Roll("1d6+2").evaluate();
-        this._estado.espiritu = roll.total;
+      const refrescar = () => { this._guardarPaso5(el); this.render(); };
+      el.querySelector("[name=planoAjeno]")?.addEventListener("change", refrescar);
+      el.querySelector("[name=resultadoAcademia]")?.addEventListener("change", refrescar);
+      const tirar = async clave => {
+        this._guardarPaso5(el);
+        const actor = game.actors.get(this._estado.teaurgoId) ?? null;
+        const habs = actor?.system.habilidades ?? {};
+        const hab = habs[clave] ?? habs[game.i18n.localize(`TQ.Habilidades.${clave}`)];
+        const manual = clave === "academia" ? this._estado.teaurgoAcademiaManual : this._estado.teaurgoArtesaniaManual;
+        const puntuacion = actor ? (typeof hab === "number" ? hab : (hab?.total ?? 0)) : (manual || 0);
+        const r = await TQRoll.dialogoTirada(game.i18n.localize(`TQ.Habilidades.${clave}`), puntuacion, { dificultadForzada: this._difFabricacion(), actor, habClave: clave });
+        if (!r) return;
+        this._estado[clave === "academia" ? "resultadoAcademia" : "resultadoArtesania"] = r.total;
         this.render();
-      });
+      };
+      el.querySelector(".tirar-academia")?.addEventListener("click", () => tirar("academia"));
+      el.querySelector(".tirar-artesania")?.addEventListener("click", () => tirar("artesania"));
+    }
+
+    if (this._paso === 6) {
+      el.querySelector(".tirar-espiritu")?.addEventListener("click", () => this._tirar("espiritu", "1d6+2"));
     }
   }
 
@@ -519,7 +585,7 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     const habilidadesObj = {};
     for (const h of estado.habilidades) {
       const boost = estado.boostsHab[h.nombre] ?? 0;
-      habilidadesObj[h.nombre] = { base: "cuerpo", nivel: (h.nivel || 0) + boost, puntosFijos: 0, estorbo: 0 };
+      habilidadesObj[h.nombre] = { base: h.base, nivel: (h.nivel || 0) + boost, estorbo: h.estorbo ?? 0 };
     }
 
     const cuerpoFinal = (estado.cuerpo || 0) + (estado.mejoras.cuerpo || 0);
@@ -529,7 +595,7 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     const movStr = estado.movimientos.map(m => `${m.tipo}, ${m.velocidad}`).join(". ") + ".";
 
     const actor = await Actor.create({
-      name: estado.nombre || "Nuevo Autómata",
+      name: estado.nombre || game.i18n.localize("TQ.Automata.NuevoNombre"),
       type: "automata",
       system: {
         caracteristicas: {
@@ -553,7 +619,7 @@ export class AutomataCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!actor) return;
 
     const itemsToCreate = [{
-      name: "Cuerpo del autómata",
+      name: game.i18n.localize("TQ.Automata.CuerpoArmadura"),
       type: "armadura",
       system: { proteccion: armaduraFinal, tipo: "dura", zona: "cuerpo", equipped: true }
     }];

@@ -2,7 +2,7 @@ import { TQRoll } from "../rolls/TQRoll.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
-function difToVM(dificultad) {
+export function difToVM(dificultad) {
   if (dificultad <= 10) return 1;
   if (dificultad <= 15) return 2;
   if (dificultad <= 20) return 3;
@@ -13,7 +13,7 @@ export class ArtefactoCreator extends HandlebarsApplicationMixin(ApplicationV2) 
   static DEFAULT_OPTIONS = {
     classes: ["tierras-quebradas", "tq-creator"],
     position: { width: 500, height: 520 },
-    window: { title: "Creador de Artefacto", resizable: true },
+    window: { title: "TQ.ArtefactoCreador.Titulo", resizable: true },
     form: { submitOnChange: false, closeOnSubmit: false }
   };
 
@@ -47,14 +47,12 @@ export class ArtefactoCreator extends HandlebarsApplicationMixin(ApplicationV2) 
     const vmRestante = estado.vmDisponible - vmGastado;
 
     const pasos = [
-      { num: 1, label: "Base" }, { num: 2, label: "Poderes" },
-      { num: 3, label: "Fabricación" }, { num: 4, label: "Virtud" },
-      { num: 5, label: "Resumen" }, { num: 6, label: "Notas" }
-    ].map(p => ({ ...p, activo: p.num === this._paso, completado: p.num < this._paso }));
+      { num: 1 }, { num: 2 }, { num: 3 }, { num: 4 }, { num: 5 }, { num: 6 }
+    ].map(p => ({ ...p, label: game.i18n.localize(`TQ.ArtefactoCreador.Paso.${p.num}`), activo: p.num === this._paso, completado: p.num < this._paso }));
 
     const poderHechizos = estado.poderes.map((p, i) => ({ ...p, _idx: i })).filter(p => p.tipo === "hechizo");
-    const poderRasgos   = estado.poderes.map((p, i) => ({ ...p, _idx: i })).filter(p => p.tipo === "rasgo");
-    const tieneTeaurgo  = !!(estado.teaurgoId || (estado.teaurgoNombreManual && estado.teaurgoMenteManual > 0));
+    const poderRasgos = estado.poderes.map((p, i) => ({ ...p, _idx: i })).filter(p => p.tipo === "rasgo");
+    const tieneTeaurgo = !!(estado.teaurgoId || (estado.teaurgoNombreManual && estado.teaurgoMenteManual > 0));
     const difFabricacion = estado.teaurgoMente * 2;
     const academiaAprobada = estado.planoAjeno || (estado.resultadoAcademia > 0 && estado.resultadoAcademia >= difFabricacion);
 
@@ -120,15 +118,15 @@ export class ArtefactoCreator extends HandlebarsApplicationMixin(ApplicationV2) 
   _validarPasoActual(el) {
     if (this._paso === 1) {
       this._guardarPaso1(el);
-      if (!this._estado.nombre) { ui.notifications.warn("Introduce un nombre para el artefacto."); return false; }
-      if (!this._estado.objetoBase) { ui.notifications.warn("Arrastra un objeto como receptáculo físico del artefacto."); return false; }
+      if (!this._estado.nombre) { ui.notifications.warn(game.i18n.localize("TQ.ArtefactoCreador.FaltaNombre")); return false; }
+      if (!this._estado.objetoBase) { ui.notifications.warn(game.i18n.localize("TQ.ArtefactoCreador.FaltaObjeto")); return false; }
       const tieneTeaurgo = this._estado.teaurgoId || (this._estado.teaurgoNombreManual && this._estado.teaurgoMenteManual > 0);
-      if (!tieneTeaurgo) { ui.notifications.warn("Selecciona el teúrgo creador o introduce su nombre y MEN manualmente."); return false; }
+      if (!tieneTeaurgo) { ui.notifications.warn(game.i18n.localize("TQ.ArtefactoCreador.FaltaTeurgo")); return false; }
       if (!this._estado.forzarCreacion && this._estado.teaurgoId) {
         const actor = game.actors.get(this._estado.teaurgoId);
         const norm = s => s.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "").trim();
         const tieneInspiracion = actor?.items.some(i => i.type === "hechizo" && norm(i.name) === norm("Inspiración tecnológica"));
-        if (!tieneInspiracion) { ui.notifications.warn("El teúrgo no dispone del conjuro Inspiración tecnológica."); return false; }
+        if (!tieneInspiracion) { ui.notifications.warn(game.i18n.localize("TQ.ArtefactoCreador.SinInspiracion")); return false; }
       }
     }
     if (this._paso === 3) {
@@ -136,8 +134,8 @@ export class ArtefactoCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       const dif = this._estado.teaurgoMente * 2;
       const academiaOk = this._estado.planoAjeno || (this._estado.resultadoAcademia > 0 && this._estado.resultadoAcademia >= dif);
       const artesaniaOk = this._estado.resultadoArtesania > 0 && this._estado.resultadoArtesania >= dif;
-      if (!academiaOk) { ui.notifications.warn("Debes superar la tirada de Academia (Diseño en papel) antes de continuar."); return false; }
-      if (!artesaniaOk) { ui.notifications.warn("Debes superar la tirada de Artesanía (Ensamblaje físico) antes de continuar."); return false; }
+      if (!academiaOk) { ui.notifications.warn(game.i18n.localize("TQ.ArtefactoCreador.FaltaAcademia")); return false; }
+      if (!artesaniaOk) { ui.notifications.warn(game.i18n.localize("TQ.ArtefactoCreador.FaltaArtesania")); return false; }
     }
     return true;
   }
@@ -241,13 +239,13 @@ export class ArtefactoCreator extends HandlebarsApplicationMixin(ApplicationV2) 
           try { data = JSON.parse(ev.dataTransfer.getData("text/plain")); } catch { return; }
           if (data.type !== "Item") return;
           const item = await fromUuid(data.uuid);
-          if (!item || !validar(item)) { ui.notifications.warn(`Solo se pueden añadir ${labelTipo} aquí.`); return; }
+          if (!item || !validar(item)) { ui.notifications.warn(game.i18n.format("TQ.ArtefactoCreador.SoloTipo", { tipo: labelTipo })); return; }
           if (this._estado.poderes.some(p => p.uuid === data.uuid)) return;
           const vm = obtenerVM(item);
           const vmGastado = this._estado.poderes.reduce((acc, p) => acc + (p.vm || 0), 0)
             + this._estado.habilidadesSostenidas.reduce((acc, h) => acc + (h.vm || 0), 0);
           if (vm > this._estado.vmDisponible - vmGastado) {
-            ui.notifications.warn(`VM insuficiente. Necesitas ${vm} VM pero solo quedan ${this._estado.vmDisponible - vmGastado}.`);
+            ui.notifications.warn(game.i18n.format("TQ.Automata.VMInsuficiente", { vm, restante: this._estado.vmDisponible - vmGastado }));
             return;
           }
           this._estado.poderes.push({ nombre: item.name, vm, uuid: data.uuid, ...obtenerExtra(item) });
@@ -259,7 +257,7 @@ export class ArtefactoCreator extends HandlebarsApplicationMixin(ApplicationV2) 
         ".hechizos-dropzone",
         item => item.type === "hechizo",
         item => difToVM(item.system.dificultad ?? 15),
-        "hechizos",
+        game.i18n.localize("TQ.ArtefactoCreador.TipoHechizos"),
         item => ({ pmCoste: item.system.pmCoste || 0, tipo: "hechizo" })
       );
 
@@ -267,7 +265,7 @@ export class ArtefactoCreator extends HandlebarsApplicationMixin(ApplicationV2) 
         ".rasgos-dropzone",
         item => item.type === "caracteristicaBestiario" && item.system.tipo === "rasgo",
         item => item.system.vm || 0,
-        "rasgos de bestiario",
+        game.i18n.localize("TQ.ArtefactoCreador.TipoRasgos"),
         () => ({ tipo: "rasgo" })
       );
 
@@ -291,34 +289,34 @@ export class ArtefactoCreator extends HandlebarsApplicationMixin(ApplicationV2) 
       };
 
       el.querySelector(".add-hechizo-manual")?.addEventListener("click", () => {
-        capturarItemTemporal({ name: "Nuevo hechizo", type: "hechizo" }, (live) => {
+        capturarItemTemporal({ name: game.i18n.localize("TQ.Nuevo.hechizo"), type: "hechizo" }, (live) => {
           const vm = difToVM(live.system.dificultad ?? 15);
           const vmGastado = this._estado.poderes.reduce((acc, p) => acc + (p.vm || 0), 0)
             + this._estado.habilidadesSostenidas.reduce((acc, h) => acc + (h.vm || 0), 0);
-          if (vm > this._estado.vmDisponible - vmGastado) { ui.notifications.warn(`VM insuficiente. Necesitas ${vm} VM pero solo quedan ${this._estado.vmDisponible - vmGastado}.`); return; }
+          if (vm > this._estado.vmDisponible - vmGastado) { ui.notifications.warn(game.i18n.format("TQ.Automata.VMInsuficiente", { vm, restante: this._estado.vmDisponible - vmGastado })); return; }
           this._estado.poderes.push({ nombre: live.name, vm, tipo: "hechizo", pmCoste: live.system.pmCoste || 0, _itemData: live.toObject() });
           this.render();
         });
       });
 
       el.querySelector(".add-rasgo-manual")?.addEventListener("click", () => {
-        capturarItemTemporal({ name: "Nuevo rasgo", type: "caracteristicaBestiario", system: { tipo: "rasgo" } }, (live) => {
+        capturarItemTemporal({ name: game.i18n.localize("TQ.Nuevo.rasgo"), type: "caracteristicaBestiario", system: { tipo: "rasgo" } }, (live) => {
           const vm = live.system.vm || 0;
           const vmGastado = this._estado.poderes.reduce((acc, p) => acc + (p.vm || 0), 0)
             + this._estado.habilidadesSostenidas.reduce((acc, h) => acc + (h.vm || 0), 0);
-          if (vm > this._estado.vmDisponible - vmGastado) { ui.notifications.warn(`VM insuficiente. Necesitas ${vm} VM pero solo quedan ${this._estado.vmDisponible - vmGastado}.`); return; }
+          if (vm > this._estado.vmDisponible - vmGastado) { ui.notifications.warn(game.i18n.format("TQ.Automata.VMInsuficiente", { vm, restante: this._estado.vmDisponible - vmGastado })); return; }
           this._estado.poderes.push({ nombre: live.name, vm, tipo: "rasgo", _itemData: live.toObject() });
           this.render();
         });
       });
 
       el.querySelector(".add-habilidad-manual")?.addEventListener("click", () => {
-        capturarItemTemporal({ name: "Nueva habilidad", type: "habilidad" }, (live) => {
+        capturarItemTemporal({ name: game.i18n.localize("TQ.Nuevo.habilidad"), type: "habilidad" }, (live) => {
           if (this._estado.habilidadesSostenidas.some(h => h.nombre === live.name)) return;
           const vmGastado = this._estado.poderes.reduce((acc, p) => acc + (p.vm || 0), 0)
             + this._estado.habilidadesSostenidas.reduce((acc, h) => acc + (h.vm || 0), 0);
           if (2 > this._estado.vmDisponible - vmGastado) {
-            ui.notifications.warn(`VM insuficiente. Necesitas 2 VM pero solo quedan ${this._estado.vmDisponible - vmGastado}.`);
+            ui.notifications.warn(game.i18n.format("TQ.Automata.VMInsuficiente", { vm: 2, restante: this._estado.vmDisponible - vmGastado }));
             return;
           }
           this._estado.habilidadesSostenidas.push({ nombre: live.name, clave: live.system.clave || "", _itemData: live.toObject(), vm: 2 });
@@ -337,12 +335,12 @@ export class ArtefactoCreator extends HandlebarsApplicationMixin(ApplicationV2) 
           try { data = JSON.parse(ev.dataTransfer.getData("text/plain")); } catch { return; }
           if (data.type !== "Item") return;
           const item = await fromUuid(data.uuid);
-          if (!item || item.type !== "habilidad") { ui.notifications.warn("Solo se pueden añadir habilidades aquí."); return; }
+          if (!item || item.type !== "habilidad") { ui.notifications.warn(game.i18n.localize("TQ.ArtefactoCreador.SoloHabilidades")); return; }
           if (this._estado.habilidadesSostenidas.some(h => h.uuid === data.uuid)) return;
           const vmGastado = this._estado.poderes.reduce((acc, p) => acc + (p.vm || 0), 0)
             + this._estado.habilidadesSostenidas.reduce((acc, h) => acc + (h.vm || 0), 0);
           if (2 > this._estado.vmDisponible - vmGastado) {
-            ui.notifications.warn(`VM insuficiente. Necesitas 2 VM pero solo quedan ${this._estado.vmDisponible - vmGastado}.`);
+            ui.notifications.warn(game.i18n.format("TQ.Automata.VMInsuficiente", { vm: 2, restante: this._estado.vmDisponible - vmGastado }));
             return;
           }
           this._estado.habilidadesSostenidas.push({ nombre: item.name, clave: item.system.clave || "", uuid: data.uuid, vm: 2 });
@@ -405,7 +403,7 @@ export class ArtefactoCreator extends HandlebarsApplicationMixin(ApplicationV2) 
         const puntuacion = actor
           ? calcularPuntuacionHabilidad(actor, "academia")
           : (this._estado.teaurgoAcademiaManual || 0);
-        const result = await TQRoll.dialogoTirada("Academia", puntuacion, { dificultadForzada: dif });
+        const result = await TQRoll.dialogoTirada(game.i18n.localize("TQ.Habilidades.academia"), puntuacion, { dificultadForzada: dif });
         if (!result) return;
         this._estado.resultadoAcademia = result.total;
         this._estado.mesesConstruccion += 3;
@@ -418,7 +416,7 @@ export class ArtefactoCreator extends HandlebarsApplicationMixin(ApplicationV2) 
         const puntuacion = actor
           ? calcularPuntuacionHabilidad(actor, "artesania")
           : (this._estado.teaurgoArtesaniaManual || 0);
-        const result = await TQRoll.dialogoTirada("Artesanía", puntuacion, { dificultadForzada: dif });
+        const result = await TQRoll.dialogoTirada(game.i18n.localize("TQ.Habilidades.artesania"), puntuacion, { dificultadForzada: dif });
         if (!result) return;
         this._estado.resultadoArtesania = result.total;
         this._estado.mesesConstruccion += 3;
@@ -437,9 +435,9 @@ export class ArtefactoCreator extends HandlebarsApplicationMixin(ApplicationV2) 
 
   async _crearArtefacto() {
     const estado = this._estado;
-    const vmGastado = estado.poderes.reduce((acc, p) => acc + (p.vm || 0), 0);
+    const vmGastado = [...estado.poderes, ...estado.habilidadesSostenidas].reduce((acc, p) => acc + (p.vm || 0), 0);
     const item = await Item.create({
-      name: estado.nombre || "Nuevo Artefacto",
+      name: estado.nombre || game.i18n.localize("TQ.ArtefactoCreador.NuevoNombre"),
       type: "artefacto",
       system: {
         teaurgo: estado.teaurgoNombre || estado.teaurgoNombreManual,
