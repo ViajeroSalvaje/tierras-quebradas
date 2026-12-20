@@ -1,3 +1,20 @@
+# Notas 20 de diciembre 2026 
+
+ 
+**Cambios**
+
+- Paso a la v14 de Foundry.
+- Corrección de errores.
+- Se incorporan las maniobras de combate.
+- Cambios en el combat tracker.
+
+**Pendiente**
+
+  - Impresión de fichas en físico
+
+
+
+
 
 # Notas 24 de septiembre 2026 
 
