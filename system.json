@@ -2,7 +2,7 @@
   "id": "tierras-quebradas",
   "title": "Tierras Quebradas",
   "description": "Tierras Quebradas: Edición Revisada",
-  "version": "2.5.0",
+  "version": "3.0.0",
   "background": "systems/tierras-quebradas/images/default/Espada_blanca.png",
   "url": "https://github.com/ViajeroSalvaje/tierras-quebradas",
   "manifest": "https://raw.githubusercontent.com/ViajeroSalvaje/tierras-quebradas/main/system.json",
@@ -14,8 +14,8 @@
     }
   ],
   "compatibility": {
-    "minimum": "13",
-    "verified": "13.342"
+    "minimum": "14",
+    "verified": "14.371"
   },
   "esmodules": [
     "tierras-quebradas.mjs"
@@ -30,27 +30,37 @@
       "path": "lang/es.json"
     }
   ],
-  "actorTypes": [
-    "pj",
-    "pnj",
-    "criatura",
-    "demonio"
-  ],
-  "itemTypes": [
-    "arma",
-    "armadura",
-    "hechizo",
-    "ventaja",
-    "rasgo",
-    "pacto",
-    "bendicion",
-    "especie",
-    "entorno",
-    "origen",
-    "profesion",
-    "deidad",
-    "caracteristicaBestiario"
-  ],
+  "documentTypes": {
+    "Actor": {
+      "pj": {},
+      "pnj": {},
+      "criatura": {},
+      "automata": {},
+      "demonio": {}
+    },
+    "Item": {
+      "arma": {},
+      "armadura": {},
+      "hechizo": {},
+      "ventaja": {},
+      "rasgo": {},
+      "pacto": {},
+      "bendicion": {},
+      "especie": {},
+      "entorno": {},
+      "origen": {},
+      "profesion": {},
+      "idioma": {},
+      "objeto": {},
+      "consumible": {},
+      "habilidad": {},
+      "objetoMagico": {},
+      "deidad": {},
+      "artefacto": {},
+      "caracteristicaBestiario": {},
+      "objetoDemoniaco": {}
+    }
+  },
   "packs": [
     {
       "name": "bendiciones",
@@ -240,13 +250,20 @@
       "name": "Bestiario",
       "sorting": "a",
       "color": "#1c6473",
-      "packs": ["criaturas", "demonios", "animales", "automatas"],
+      "packs": [
+        "criaturas",
+        "demonios",
+        "animales",
+        "automatas"
+      ],
       "folders": [
         {
           "name": "Creación Bestiario",
           "sorting": "a",
           "color": "#1c6473",
-          "packs": ["rasgos-bestiario"]
+          "packs": [
+            "rasgos-bestiario"
+          ]
         }
       ]
     },
@@ -259,13 +276,23 @@
           "name": "Armamento",
           "sorting": "a",
           "color": "#1c6473",
-          "packs": ["armamento-armaduras", "armamento-armas-improvisadas", "armamento-armas-cuerpo-a-cuerpo", "armamento-armas-proyectiles", "armamento-armas-arrojadizas"]
+          "packs": [
+            "armamento-armaduras",
+            "armamento-armas-improvisadas",
+            "armamento-armas-cuerpo-a-cuerpo",
+            "armamento-armas-proyectiles",
+            "armamento-armas-arrojadizas"
+          ]
         },
         {
           "name": "Otro equipo",
           "sorting": "a",
           "color": "#1c6473",
-          "packs": ["equipo", "objetos", "objetos-magicos"]
+          "packs": [
+            "equipo",
+            "objetos",
+            "objetos-magicos"
+          ]
         }
       ]
     },
@@ -273,25 +300,51 @@
       "name": "Mundo",
       "sorting": "a",
       "color": "#1c6473",
-      "packs": ["deidades"]
+      "packs": [
+        "deidades"
+      ]
     },
     {
       "name": "Narrador",
       "sorting": "a",
       "color": "#1c6473",
-      "packs": ["tablas-sucesos", "aventuras"]
+      "packs": [
+        "tablas-sucesos",
+        "aventuras"
+      ]
     },
     {
       "name": "Personajes",
       "sorting": "a",
       "color": "#1c6473",
-      "packs": ["especies", "entornos", "origenes", "profesiones", "ventajas", "rasgos", "idiomas", "habilidades"]
+      "packs": [
+        "especies",
+        "entornos",
+        "origenes",
+        "profesiones",
+        "ventajas",
+        "rasgos",
+        "idiomas",
+        "habilidades"
+      ]
     },
     {
       "name": "Religión y magia",
       "sorting": "a",
       "color": "#1c6473",
-      "packs": ["bendiciones", "hechizos"]
+      "packs": [
+        "bendiciones",
+        "hechizos"
+      ]
     }
-  ]
+  ],
+  "relationships": {
+    "recommends": [
+      {
+        "id": "dice-so-nice",
+        "type": "module",
+        "reason": "Dados 3D con el juego de dados de Tierras Quebradas"
+      }
+    ]
+  }
 }

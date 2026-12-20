@@ -33,7 +33,7 @@
     <span class="cc-carga-label">Estorbo:</span>
     <strong class="cc-carga-valor {{#if (tq-eq equipoData.estorboActual 0)}}{{else}}cc-carga-aviso{{/if}}">{{equipoData.estorboActual}}</strong>
     <span class="cc-carga-limite">·</span>
-    <strong class="cc-carga-valor {{#if (tq-eq equipoData.estadoCarga "Normal")}}{{else}}cc-carga-peligro{{/if}}">{{equipoData.estadoCarga}}</strong>
+    <strong class="cc-carga-valor {{#if (tq-eq equipoData.estadoCarga "Normal")}}{{else}}cc-carga-peligro{{/if}}">{{equipoData.estadoCargaTexto}}</strong>
   </div>
 </div>
 

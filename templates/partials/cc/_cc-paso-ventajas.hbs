@@ -67,7 +67,7 @@
       {{/if}}{{/if}}
       {{#if v.selected}}{{#if v.tieneNegadoPara}}
       <select class="ventaja-negado-select">
-        <option value="">— Elige habilidad (libre > 3) —</option>
+        <option value="">— Elige habilidad (nivel 3 o más) —</option>
         {{#each v.opcionesNegado as |hab|}}
         <option value="{{hab.label}}" {{selected v.especialidad hab.label}}>{{hab.label}}</option>
         {{/each}}

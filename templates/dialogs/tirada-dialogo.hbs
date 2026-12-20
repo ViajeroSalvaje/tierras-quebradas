@@ -3,11 +3,11 @@
     <span class="tirada-nombre">{{etiqueta}}</span>
     <span class="tirada-puntuacion">{{localize "TQ.Dialogo.Puntuacion"}}: <strong>{{puntuacion}}</strong></span>
   </div>
+  {{#if notaTuerto}}<p class="tq-aviso">{{localize "TQ.Lesion.NotaTuerto"}}</p>{{/if}}
 
   <div class="tirada-campos">
 
     {{#if (tq-eq modo "melee")}}
-    {{!-- Tirada enfrentada: fila del jugador --}}
     <div class="tq-melee-fila">
       <div class="tq-campo-grupo">
         <label>{{localize "TQ.Dialogo.TuArma"}}</label>
@@ -31,7 +31,6 @@
       </div>
     </div>
     {{#unless rivalYaLanzado}}
-    {{!-- Fila del rival --}}
     <div class="tq-melee-fila">
       <div class="tq-campo-grupo">
         <label for="rival_puntuacion">{{localize "TQ.Dialogo.PuntuacionRival"}}</label>
@@ -40,9 +39,9 @@
       <div class="tq-campo-grupo">
         <label for="rival_longitud">{{localize "TQ.Dialogo.ArmaRival"}}</label>
         <select name="rival_longitud" id="rival_longitud">
-          <option value="corta"     {{#if (tq-eq rivalDatos.longitud "corta")}}selected{{/if}}>{{localize "TQ.Arma.Longitud.corta"}}</option>
-          <option value="media"     {{#if (tq-eq rivalDatos.longitud "media")}}selected{{/if}}>{{localize "TQ.Arma.Longitud.media"}}</option>
-          <option value="larga"     {{#if (tq-eq rivalDatos.longitud "larga")}}selected{{/if}}>{{localize "TQ.Arma.Longitud.larga"}}</option>
+          <option value="corta" {{#if (tq-eq rivalDatos.longitud "corta")}}selected{{/if}}>{{localize "TQ.Arma.Longitud.corta"}}</option>
+          <option value="media" {{#if (tq-eq rivalDatos.longitud "media")}}selected{{/if}}>{{localize "TQ.Arma.Longitud.media"}}</option>
+          <option value="larga" {{#if (tq-eq rivalDatos.longitud "larga")}}selected{{/if}}>{{localize "TQ.Arma.Longitud.larga"}}</option>
           <option value="muy larga" {{#if (tq-eq rivalDatos.longitud "muy larga")}}selected{{/if}}>{{localize "TQ.Arma.Longitud.muyLarga"}}</option>
         </select>
       </div>
@@ -63,10 +62,10 @@
       <div class="tq-campo-grupo">
         <label for="rival_tipo">{{localize "TQ.Dialogo.TipoRival"}}</label>
         <select name="rival_tipo" id="rival_tipo">
-          <option value="cortante"     {{#if (tq-eq rivalDatos.tipo "cortante")}}selected{{/if}}>{{localize "TQ.Arma.Tipo.cortante"}}</option>
-          <option value="contundente"  {{#if (tq-eq rivalDatos.tipo "contundente")}}selected{{/if}}>{{localize "TQ.Arma.Tipo.contundente"}}</option>
+          <option value="cortante" {{#if (tq-eq rivalDatos.tipo "cortante")}}selected{{/if}}>{{localize "TQ.Arma.Tipo.cortante"}}</option>
+          <option value="contundente" {{#if (tq-eq rivalDatos.tipo "contundente")}}selected{{/if}}>{{localize "TQ.Arma.Tipo.contundente"}}</option>
           <option value="desgarradora" {{#if (tq-eq rivalDatos.tipo "desgarradora")}}selected{{/if}}>{{localize "TQ.Arma.Tipo.desgarradora"}}</option>
-          <option value="penetrante"   {{#if (tq-eq rivalDatos.tipo "penetrante")}}selected{{/if}}>{{localize "TQ.Arma.Tipo.penetrante"}}</option>
+          <option value="penetrante" {{#if (tq-eq rivalDatos.tipo "penetrante")}}selected{{/if}}>{{localize "TQ.Arma.Tipo.penetrante"}}</option>
         </select>
       </div>
     </div>
@@ -84,9 +83,28 @@
       <span class="tq-tope-label">{{localize "TQ.Dialogo.SuperioridadNumerica"}}</span>
       <input type="number" name="superioridad_valor" id="superioridad_valor" value="0" min="0" step="1" style="width:44px;" />
     </div>
+    {{#if maniobrasGrupos}}
+    <div class="tq-melee-fila">
+      <div class="tq-campo-grupo">
+        <label for="maniobra">{{localize "TQ.Maniobra.Etiqueta"}}</label>
+        <select name="maniobra" id="maniobra">
+          <option value="">{{localize "TQ.Maniobra.Ninguna"}}</option>
+          {{#each maniobrasGrupos as |grupo|}}
+          <optgroup label="{{grupo.label}}">
+            {{#each grupo.opciones as |opcion|}}<option value="{{opcion.clave}}">{{opcion.label}}</option>{{/each}}
+          </optgroup>
+          {{/each}}
+        </select>
+      </div>
+    </div>
+    <div class="tq-campo-tope">
+      <input type="checkbox" name="maniobra_con_danho" id="maniobra_con_danho" class="tq-apuntar-check" />
+      <label for="maniobra_con_danho" class="tq-circulo tq-apuntar-circulo" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;"></label>
+      <span class="tq-tope-label">{{localize "TQ.Maniobra.ConDanho"}}</span>
+    </div>
+    {{/if}}
 
     {{else if (tq-eq modo "distancia")}}
-    {{!-- Tirada a distancia --}}
     <div class="tq-campo-grupo">
       <label for="distancia">{{localize "TQ.Dialogo.Distancia"}}</label>
       <select name="distancia" id="distancia">
@@ -135,7 +153,6 @@
     </div>
 
     {{else if (tq-eq modo "distancia-cubierto")}}
-    {{!-- Distancia enfrentada: esquivar / agilidad --}}
     <div class="tq-campo-grupo">
       <label for="distancia">{{localize "TQ.Dialogo.Distancia"}}</label>
       <select name="distancia" id="distancia">
@@ -190,7 +207,6 @@
     </div>
 
     {{else if (tq-eq modo "distancia-escudo")}}
-    {{!-- Distancia enfrentada: escudo --}}
     <div class="tq-campo-grupo">
       <label for="distancia">{{localize "TQ.Dialogo.Distancia"}}</label>
       <select name="distancia" id="distancia">
@@ -243,7 +259,6 @@
     </div>
 
     {{else if (tq-eq modo "trata-de-escapar")}}
-    {{!-- Trata de escapar: rival lanza dado, sin +2 por debilitado --}}
     <div class="tq-melee-fila">
       <div class="tq-campo-grupo">
         <label for="bonificador">{{localize "TQ.Dialogo.Bonificador"}}</label>
@@ -283,7 +298,6 @@
     </div>
 
     {{else if (tq-eq modo "golpe-aislado")}}
-    {{!-- Golpe aislado / Trata de escapar --}}
     <div class="tq-melee-fila">
       <div class="tq-campo-grupo">
         <label for="bonificador">{{localize "TQ.Dialogo.Bonificador"}}</label>
@@ -323,11 +337,10 @@
     </div>
 
     {{else if (tq-eq escalaDif "meditacion")}}
-    {{!-- Tirada de meditación: radio buttons con texto largo --}}
     <div class="tq-med-dificultad">
       <span class="tq-med-label">{{localize "TQ.Tirada.Dificultad"}}</span>
       <div class="tq-med-opciones" style="max-width:300px;">
-        <label class="tq-med-opcion"><input type="radio" name="dificultad" value="9"  {{#if (tq-eq dificultadPorDefecto "9")}}checked{{/if}}><span>9 — Lugar con fuerte significado místico, como un templo afín o las ruinas de este, un lugar de peregrinaje, una capilla en el camino, etc.</span></label>
+        <label class="tq-med-opcion"><input type="radio" name="dificultad" value="9" {{#if (tq-eq dificultadPorDefecto "9")}}checked{{/if}}><span>9 — Lugar con fuerte significado místico, como un templo afín o las ruinas de este, un lugar de peregrinaje, una capilla en el camino, etc.</span></label>
         <label class="tq-med-opcion"><input type="radio" name="dificultad" value="12" {{#if (tq-eq dificultadPorDefecto "12")}}checked{{/if}}><span>12 — Lugar tranquilo y acogedor, en plena naturaleza o aislado de su entorno. O un lugar mundano con la simbología religiosa adecuada.</span></label>
         <label class="tq-med-opcion"><input type="radio" name="dificultad" value="15" {{#if (tq-eq dificultadPorDefecto "15")}}checked{{/if}}><span>15 — Sitio corriente y frecuentado, donde es habitual oír ruidos súbitos o voces humanas.</span></label>
         <label class="tq-med-opcion"><input type="radio" name="dificultad" value="18" {{#if (tq-eq dificultadPorDefecto "18")}}checked{{/if}}><span>18 — Entorno ruidoso, estridente y desagradable, como un mercado, una fiesta o una batalla.</span></label>
@@ -341,7 +354,6 @@
     </div>
 
     {{else}}
-    {{!-- Tirada genérica de habilidad --}}
     <div class="tq-melee-fila">
       <div class="tq-campo-grupo">
         <label for="dificultad">{{localize "TQ.Tirada.Dificultad"}}</label>
@@ -349,15 +361,15 @@
           {{#if dificultadForzada}}
           <option value="{{dificultadForzada}}" selected>{{dificultadForzada}}</option>
           {{else if (tq-eq escalaDif "caracteristica")}}
-          <option value="9"  {{#if (tq-eq dificultadPorDefecto "9")}}selected{{/if}}>Fácil (9)</option>
+          <option value="9" {{#if (tq-eq dificultadPorDefecto "9")}}selected{{/if}}>Fácil (9)</option>
           <option value="12" {{#if (tq-eq dificultadPorDefecto "12")}}selected{{/if}}>Normal (12)</option>
           <option value="15" {{#if (tq-eq dificultadPorDefecto "15")}}selected{{/if}}>Difícil (15)</option>
           <option value="18" {{#if (tq-eq dificultadPorDefecto "18")}}selected{{/if}}>Muy Difícil (18)</option>
           {{else}}
-          <option value="10"  {{#if (tq-eq dificultadPorDefecto "10")}}selected{{/if}}>{{localize "TQ.Tirada.Facil"}}</option>
-          <option value="15"  {{#if (tq-eq dificultadPorDefecto "15")}}selected{{/if}}>{{localize "TQ.Tirada.Normal"}}</option>
-          <option value="20"  {{#if (tq-eq dificultadPorDefecto "20")}}selected{{/if}}>{{localize "TQ.Tirada.Dificil"}}</option>
-          <option value="25"  {{#if (tq-eq dificultadPorDefecto "25")}}selected{{/if}}>{{localize "TQ.Tirada.MuyDificil"}}</option>
+          <option value="10" {{#if (tq-eq dificultadPorDefecto "10")}}selected{{/if}}>{{localize "TQ.Tirada.Facil"}}</option>
+          <option value="15" {{#if (tq-eq dificultadPorDefecto "15")}}selected{{/if}}>{{localize "TQ.Tirada.Normal"}}</option>
+          <option value="20" {{#if (tq-eq dificultadPorDefecto "20")}}selected{{/if}}>{{localize "TQ.Tirada.Dificil"}}</option>
+          <option value="25" {{#if (tq-eq dificultadPorDefecto "25")}}selected{{/if}}>{{localize "TQ.Tirada.MuyDificil"}}</option>
           {{/if}}
         </select>
       </div>
@@ -365,6 +377,35 @@
         <label for="bonificador">{{localize "TQ.Dialogo.Bonificador"}}</label>
         <input type="number" name="bonificador" id="bonificador" value="{{bonificadorDefecto}}" step="1" />
       </div>
+    </div>
+    {{/if}}
+
+    {{#if maniobrasMultiple}}
+    <div class="tq-melee-fila">
+      <div class="tq-campo-grupo">
+        <label for="maniobra">{{localize "TQ.Maniobra.Etiqueta"}}</label>
+        <select name="maniobra" id="maniobra">
+          <option value="">{{localize "TQ.Maniobra.Ninguna"}}</option>
+          {{#each maniobrasMultiple as |grupo|}}
+          <optgroup label="{{grupo.label}}">
+            {{#each grupo.opciones as |opcion|}}<option value="{{opcion.clave}}">{{opcion.label}}</option>{{/each}}
+          </optgroup>
+          {{/each}}
+        </select>
+      </div>
+      {{#if maniobraOponentes}}
+      <div class="tq-campo-grupo">
+        <label for="maniobra_objetivo">{{localize "TQ.Maniobra.Contra"}}</label>
+        <select name="maniobra_objetivo" id="maniobra_objetivo">
+          {{#each maniobraOponentes as |oponente|}}<option value="{{oponente.id}}">{{oponente.nombre}}</option>{{/each}}
+        </select>
+      </div>
+      {{/if}}
+    </div>
+    <div class="tq-campo-tope">
+      <input type="checkbox" name="maniobra_con_danho" id="maniobra_con_danho" class="tq-apuntar-check" />
+      <label for="maniobra_con_danho" class="tq-circulo tq-apuntar-circulo" style="width:16px;height:16px;cursor:pointer;flex-shrink:0;"></label>
+      <span class="tq-tope-label">{{localize "TQ.Maniobra.ConDanho"}}</span>
     </div>
     {{/if}}
 

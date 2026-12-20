@@ -29,17 +29,21 @@
 
 {{#if eleccionesProfesion}}
 <div class="cc-section cc-elecciones-armas">
-  <h3 class="cc-section-title">{{localize "TQ.CC.EligeTusArmas"}}</h3>
+  <h3 class="cc-section-title">{{#if estadoProfesion}}{{localize "TQ.Elecciones.NivelesProfesion"}}{{else}}{{localize "TQ.CC.EligeTusArmas"}}{{/if}}</h3>
   {{#each eleccionesProfesion as |e|}}
   <div class="cc-eleccion-fila">
     <span class="cc-eleccion-nombre">{{e.nombre}} <span class="cc-eleccion-bonus">+{{e.bonus}}</span></span>
-    <select class="cc-arma-select" data-idx="{{e.idx}}" data-tipo="profesion">
+    <select class="cc-arma-select" data-idx="{{e.idx}}" data-tipo="{{#if e.obligatoria}}obligatoria{{else}}profesion{{/if}}">
+      {{#if e.obligatoria}}<option value="">{{localize "TQ.Elecciones.Elige"}}</option>{{/if}}
       {{#each e.opciones as |op|}}
-      <option value="{{op.clave}}" {{#if op.selected}}selected{{/if}}>{{op.label}}</option>
+      <option value="{{op.clave}}" {{#if op.selected}}selected{{/if}} {{#if op.disabled}}disabled{{/if}}>{{op.label}}</option>
       {{/each}}
     </select>
   </div>
   {{/each}}
+  {{#if estadoProfesion}}
+  <p class="cc-eleccion-estado {{#if estadoProfesion.completo}}completo{{/if}}">{{estadoProfesion.texto}}</p>
+  {{/if}}
 </div>
 {{/if}}
 

@@ -14,7 +14,6 @@
 
 <div class="sheet">
 
-  <!-- CABECERA -->
   <header class="hdr">
     <h1 class="pnj-name">{{actor.name}}</h1>
     {{#if system.filiacion}}
@@ -27,7 +26,6 @@
     <div class="pnj-meta">PNJ</div>
   </header>
 
-  <!-- ESTADÍSTICAS -->
   <div class="stats">
     <div>
       <span class="mlabel">Características</span>
@@ -80,10 +78,8 @@
     </div>
   </div>
 
-  <!-- CUERPO -->
   <div class="body">
 
-    <!-- Columna izquierda: Habilidades -->
     <div class="col">
       <span class="mlabel">Habilidades</span>
       <div class="hab-grid">
@@ -99,10 +95,8 @@
       {{/if}}
     </div>
 
-    <!-- Columna derecha: combate, magia, equipo -->
     <div class="col">
 
-      <!-- Armas -->
       {{#if armas}}
       <span class="mlabel">Armas</span>
       <table>
@@ -122,7 +116,6 @@
       </table>
       {{/if}}
 
-      <!-- Protecciones -->
       {{#if armaduras}}
       <span class="mlabel" style="margin-top:4px;">Protecciones</span>
       <table>
@@ -143,7 +136,6 @@
       </table>
       {{/if}}
 
-      <!-- PM + Espíritu Consagrado -->
       <div class="pm-esp-row">
         <div class="pm-item">
           <span class="pm-lbl">PM</span>
@@ -156,7 +148,6 @@
         </div>
       </div>
 
-      <!-- Rasgos -->
       {{#if rasgos}}
       <span class="mlabel" style="margin-top:4px;">Rasgos</span>
       <div class="items-list">
@@ -169,7 +160,6 @@
       </div>
       {{/if}}
 
-      <!-- Ventajas y desventajas -->
       {{#if ventajas}}
       <span class="mlabel" style="margin-top:4px;">Ventajas y desventajas</span>
       <div class="items-list">
@@ -179,7 +169,6 @@
       </div>
       {{/if}}
 
-      <!-- Hechizos -->
       {{#if hechizos}}
       <span class="mlabel" style="margin-top:4px;">Hechizos</span>
       <table>
@@ -202,7 +191,6 @@
       </table>
       {{/if}}
 
-      <!-- Objetos mágicos -->
       {{#if objetosMagicos}}
       <span class="mlabel" style="margin-top:4px;">Objetos mágicos</span>
       <div class="items-list">
@@ -215,7 +203,6 @@
       </div>
       {{/if}}
 
-      <!-- Equipo -->
       {{#if objetos}}
       <span class="mlabel" style="margin-top:4px;">Equipo</span>
       <div class="items-list">
@@ -228,7 +215,6 @@
       </div>
       {{/if}}
 
-      <!-- Consumibles -->
       {{#if consumibles}}
       <span class="mlabel" style="margin-top:4px;">Consumibles</span>
       <div class="items-list">
@@ -241,7 +227,6 @@
       </div>
       {{/if}}
 
-      <!-- Heridas -->
       <span class="mlabel" style="margin-top:4px;">Heridas</span>
       <table>
         <thead>
@@ -261,7 +246,6 @@
         </tbody>
       </table>
 
-      <!-- Notas -->
       {{#if system.notas}}
       <div class="notas" style="margin-top:4px;">{{system.notas}}</div>
       {{/if}}

@@ -13,20 +13,16 @@
       <div class="tq-field-group">
         <label>{{localize "TQ.Habilidad.Base"}}</label>
         <select name="system.base">
-          <option value="agilidad"     {{selected system.base "agilidad"}}>{{localize "TQ.Bases.agilidad"}}</option>
+          <option value="agilidad" {{selected system.base "agilidad"}}>{{localize "TQ.Bases.agilidad"}}</option>
           <option value="comunicacion" {{selected system.base "comunicacion"}}>{{localize "TQ.Bases.comunicacion"}}</option>
-          <option value="cultura"      {{selected system.base "cultura"}}>{{localize "TQ.Bases.cultura"}}</option>
-          <option value="hechiceria"   {{selected system.base "hechiceria"}}>{{localize "TQ.Bases.hechiceria"}}</option>
-          <option value="percepcion"   {{selected system.base "percepcion"}}>{{localize "TQ.Bases.percepcion"}}</option>
-          <option value="tecnica"      {{selected system.base "tecnica"}}>{{localize "TQ.Bases.tecnica"}}</option>
-          <option value="vigor"        {{selected system.base "vigor"}}>{{localize "TQ.Bases.vigor"}}</option>
+          <option value="cultura" {{selected system.base "cultura"}}>{{localize "TQ.Bases.cultura"}}</option>
+          <option value="hechiceria" {{selected system.base "hechiceria"}}>{{localize "TQ.Bases.hechiceria"}}</option>
+          <option value="percepcion" {{selected system.base "percepcion"}}>{{localize "TQ.Bases.percepcion"}}</option>
+          <option value="tecnica" {{selected system.base "tecnica"}}>{{localize "TQ.Bases.tecnica"}}</option>
+          <option value="vigor" {{selected system.base "vigor"}}>{{localize "TQ.Bases.vigor"}}</option>
         </select>
       </div>
       <div style="display:flex;gap:12px;align-items:flex-start;">
-        <div class="tq-field-group">
-          <label style="white-space:nowrap;">{{localize "TQ.Habilidad.PuntosFijos"}}</label>
-          <input type="number" name="system.puntosFijos" value="{{system.puntosFijos}}" min="0" />
-        </div>
         <div class="tq-field-group">
           <label>{{localize "TQ.Combate.estorbo"}}</label>
           <input type="number" name="system.estorbo" value="{{system.estorbo}}" min="0" max="2" />

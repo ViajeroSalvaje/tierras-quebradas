@@ -44,6 +44,12 @@
             <option value="2" {{#if (tq-eq system.bonoDanho 2)}}selected{{/if}}>+2</option>
           </select>
         </div>
+        {{#if system.pmPropios}}
+        <div class="tq-field-group inline">
+          <label>PM</label>
+          <input type="number" name="system.pm" value="{{system.pm}}" min="0" style="width:52px;" />
+        </div>
+        {{/if}}
       </div>
 
       <div style="display:flex;gap:16px;flex-wrap:wrap;margin:8px 0;align-items:center;">
@@ -62,6 +68,10 @@
         <div style="display:flex;align-items:center;gap:6px;">
           <a class="tq-circulo toggle-estado {{#if system.irrompible}}marcado{{/if}}" data-campo="system.irrompible"></a>
           <label style="margin:0;">Irrompible</label>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <a class="tq-circulo toggle-estado {{#if system.pmPropios}}marcado{{/if}}" data-campo="system.pmPropios"></a>
+          <label style="margin:0;">PM propios</label>
         </div>
       </div>
 

@@ -1,6 +1,5 @@
 <div class="tq-tirada-resultado {{css}}">
 
-  {{!-- Cabecera --}}
   <div class="tq-chat-header">
     <span class="tq-chat-etiqueta">{{etiqueta}}</span>
     <span class="tq-chat-badges">
@@ -13,7 +12,6 @@
   <div class="tq-chat-tope">Topado: {{topeInfo.label}} ({{topeInfo.valor}})</div>
   {{/if}}
 
-  {{!-- Resultado grande --}}
   <div class="tq-chat-resultado">{{localize resultado.label}}</div>
   {{#if criticos}}
   <div class="tq-chat-criticos">{{criticos}}</div>
@@ -23,7 +21,6 @@
   {{/if}}
 
   {{#if esEnfrentada}}
-  {{!-- Enfrentada: dos columnas --}}
   <div class="tq-melee-grid">
     <div class="tq-melee-col">
       <div class="tq-melee-titulo">{{nombreA}} <span class="tq-enfrentada-hab">({{habNombreA}})</span></div>
@@ -48,7 +45,6 @@
   </div>
 
   {{else if esMelee}}
-  {{!-- Melé: dos columnas --}}
   <div class="tq-melee-grid">
     <div class="tq-melee-col">
       <div class="tq-melee-titulo">{{atacanteNombre}}</div>
@@ -80,7 +76,6 @@
   <div class="tq-chat-tablas-nota">{{resolucionTablas}}</div>
   {{/if}}
   {{else if desgloseHechizo}}
-  {{!-- Hechizo: desglose vertical --}}
   <div class="tq-hechizo-desglose">
     <div class="tq-hechizo-fila" style="flex-wrap:wrap;">
       <span class="tq-hechizo-etiq"><i class="fas fa-dice-d10"></i> {{dadoDisplay}}</span>
@@ -106,10 +101,12 @@
     <div class="tq-hechizo-resultado-fila">
       <span class="tq-exitos">{{#if (tq-gt exitos 0)}}+{{/if}}{{exitos}} éxitos</span>
     </div>
+    {{#if mostrarAplicarResultado}}{{#if duracionTexto}}
+    <div class="tq-hechizo-duracion" style="text-align:center;">{{localize "TQ.Hechizo.Duracion"}}: {{duracionTexto}}</div>
+    {{/if}}{{/if}}
   </div>
 
   {{else}}
-  {{!-- Normal: fila de cálculo --}}
   <div class="tq-chat-desglose">
     <span class="tq-dado"><i class="fas fa-dice-d10"></i> {{dadoDisplay}}</span>
     <span class="tq-sep">+</span>
@@ -135,7 +132,27 @@
   <div class="tq-chat-contextual">{{localize textoContextual}}</div>
   {{/if}}
 
-  {{!-- Daño del PJ --}}
+  {{#if maniobraTexto}}
+  <div class="tq-chat-contextual">{{maniobraTexto}}</div>
+  {{/if}}
+  {{#each notasEstado as |n|}}
+  <div class="tq-chat-contextual">{{n}}</div>
+  {{/each}}
+  {{#if maniobraEstados.length}}
+  <div class="tq-fortuna-actions">
+  {{#each maniobraEstados as |e|}}
+    <button class="tq-maniobra-estado" type="button" data-target-id="{{e.targetId}}" data-estado="{{e.id}}" data-rondas="{{e.rondas}}">{{e.etiqueta}}</button>
+  {{/each}}
+  </div>
+  {{/if}}
+  {{#if maniobraArmadura}}
+  <div class="tq-fortuna-actions">
+    <button class="tq-maniobra-armadura" type="button" data-target-id="{{maniobraArmadura.targetId}}" data-valor="{{maniobraArmadura.valor}}">
+      {{localize "TQ.Maniobra.ReducirArmadura"}} (−{{maniobraArmadura.valor}})
+    </button>
+  </div>
+  {{/if}}
+
   {{#if pd}}
   <div class="tq-chat-danho">
     {{#if pd.total}}
@@ -147,12 +164,11 @@
   </div>
   {{/if}}
 
-  {{!-- Daño del rival --}}
   {{#if pdRival}}
   <div class="tq-chat-danho rival">
     {{rivalNombre}}: {{pdRival.formula}}
     {{#if pdRival.total}}
-    = <strong>{{pdRival.total}} PD</strong>
+    = <strong>{{pdRival.total}} PD</strong>{{#if pdRival.noLetal}} <em>({{localize "TQ.Arma.NoLetal"}})</em>{{/if}}
     {{#if proteccionJugador}} — {{proteccionJugador}} prot. → <strong>{{danhoRivalAplicado}} daño</strong>{{/if}}
     {{/if}}
   </div>
@@ -174,8 +190,10 @@
       data-etiqueta="{{etiqueta}}"
       data-exitos="{{exitos}}"
       data-requiere-espiritu="{{#if requiereTiradaEspiritu}}true{{else}}false{{/if}}"
-      {{#if esArtefacto}}data-espiritu-artefacto="{{espirituArtefacto}}" data-nombre-artefacto="{{nombreArtefacto}}"{{/if}}>
-      {{localize "TQ.Botones.AplicarResultado"}}
+      {{#if esArtefacto}}data-espiritu-artefacto="{{espirituArtefacto}}" data-nombre-artefacto="{{nombreArtefacto}}"{{/if}}
+      {{#if permanente}}data-permanente="{{permanente}}" data-hechizo-id="{{hechizoId}}"{{/if}}
+      data-duracion="{{duracionClave}}" data-esp-duracion="{{espDuracion}}">
+      {{#if permanente}}{{localize "TQ.Botones.AplicarYConsagrar" n=permanente}}{{else}}{{localize "TQ.Botones.AplicarResultado"}}{{/if}}
     </button>
     {{/if}}
     {{#if pd.total}}{{#if targetActorId}}
@@ -210,8 +228,10 @@
       data-etiqueta="{{etiqueta}}"
       data-exitos="{{exitos}}"
       data-requiere-espiritu="{{#if requiereTiradaEspiritu}}true{{else}}false{{/if}}"
-      {{#if esArtefacto}}data-espiritu-artefacto="{{espirituArtefacto}}" data-nombre-artefacto="{{nombreArtefacto}}"{{/if}}>
-      {{localize "TQ.Botones.AplicarResultado"}}
+      {{#if esArtefacto}}data-espiritu-artefacto="{{espirituArtefacto}}" data-nombre-artefacto="{{nombreArtefacto}}"{{/if}}
+      {{#if permanente}}data-permanente="{{permanente}}" data-hechizo-id="{{hechizoId}}"{{/if}}
+      data-duracion="{{duracionClave}}" data-esp-duracion="{{espDuracion}}">
+      {{#if permanente}}{{localize "TQ.Botones.AplicarYConsagrar" n=permanente}}{{else}}{{localize "TQ.Botones.AplicarResultado"}}{{/if}}
     </button>
   </div>
   {{/if}}

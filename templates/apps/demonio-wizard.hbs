@@ -11,7 +11,6 @@
 
   <div class="tq-creator-body">
 
-    {{!-- ======================== PASO 1: HECHICERO ======================== --}}
     {{#if paso1}}
     <div class="tq-creator-step">
       <div class="tq-field-group">
@@ -50,7 +49,6 @@
     </div>
     {{/if}}
 
-    {{!-- ======================== PASO 2: DEMONIO ======================== --}}
     {{#if paso2}}
     <div class="tq-creator-step">
 
@@ -68,7 +66,6 @@
         </div>
       </div>
 
-      {{!-- Modo conocido --}}
       {{#if (tq-eq estado.modoOrigen "conocido")}}
       {{#if estado.demonio}}
       <div class="tq-creator-tirada" style="margin-top:8px;">
@@ -81,10 +78,8 @@
       {{/if}}
       {{/if}}
 
-      {{!-- Modo descubrir --}}
       {{#if (tq-eq estado.modoOrigen "descubrir")}}
 
-      {{!-- Sub-paso 2.1: Tirada de invención --}}
       {{#if subPaso2_1}}
       <p class="tq-creator-nota" style="margin-top:8px;font-weight:bold;">Paso 1 de 4 — Tirada de invención</p>
       <div class="tq-field-group" style="margin-top:6px;">
@@ -114,7 +109,6 @@
       {{/if}}
       {{/if}}
 
-      {{!-- Sub-paso 2.2: Estadísticas --}}
       {{#if subPaso2_2}}
       <p class="tq-creator-nota" style="margin-top:8px;font-weight:bold;">Paso 2 de 4 — Estadísticas del demonio</p>
       <p class="tq-creator-nota">Formula {{dado}} para ESP, CUE y MEN. TAM = 1d6-1d6 (máx CUE-1).</p>
@@ -160,7 +154,6 @@
       </div>
       {{/if}}
 
-      {{!-- Sub-paso 2.3: Habilidades --}}
       {{#if subPaso2_3}}
       <p class="tq-creator-nota" style="margin-top:8px;font-weight:bold;">Paso 3 de 4 — Habilidades del demonio</p>
       <div class="tq-creator-pool-header" style="margin-top:6px;">
@@ -185,7 +178,6 @@
       {{/if}}
       {{/if}}
 
-      {{!-- Sub-paso 2.4: Poderes y debilidades --}}
       {{#if subPaso2_4}}
       <p class="tq-creator-nota" style="margin-top:8px;font-weight:bold;">Paso 4 de 4 — Nombre, poderes y debilidades</p>
       <div class="tq-field-group" style="margin-top:6px;">
@@ -256,11 +248,10 @@
       {{/if}}
       {{/if}}
 
-      {{/if}}{{!-- fin descubrir --}}
+      {{/if}}
     </div>
-    {{/if}}{{!-- fin paso2 --}}
+    {{/if}}
 
-    {{!-- ======================== PASO 3: RITUAL ======================== --}}
     {{#if paso3}}
     <div class="tq-creator-step">
       {{#if demonio}}
@@ -304,9 +295,8 @@
       <p class="tq-creator-nota" style="margin-top:6px;">El demonio acepta el vínculo voluntariamente.</p>
       {{/if}}
     </div>
-    {{/if}}{{!-- fin paso3 --}}
+    {{/if}}
 
-    {{!-- ======================== PASO 4: OBJETO ======================== --}}
     {{#if paso4}}
     <div class="tq-creator-step">
       <p class="tq-creator-nota">Arrastra el objeto mundano que servirá de receptáculo para el demonio.</p>
@@ -323,9 +313,8 @@
       <div class="tq-dropzone objeto-dropzone" style="margin-top:8px;">Suelta aquí el objeto mundano</div>
       {{/if}}
     </div>
-    {{/if}}{{!-- fin paso4 --}}
+    {{/if}}
 
-    {{!-- ======================== PASO 5: PODERES ======================== --}}
     {{#if paso5}}
     <div class="tq-creator-step">
       <div class="tq-creator-pool-header">
@@ -435,9 +424,8 @@
         <button type="button" class="conjuro-add" style="flex-shrink:0;">Añadir</button>
       </div>
     </div>
-    {{/if}}{{!-- fin paso5 --}}
+    {{/if}}
 
-    {{!-- ======================== PASO 6: RESUMEN ======================== --}}
     {{#if paso6}}
     <div class="tq-creator-step">
       <div class="tq-resumen-card">
@@ -465,7 +453,6 @@
 
         <div class="tq-resumen-body">
 
-          {{!-- Columna izquierda: Receptáculo + Poderes del objeto --}}
           <div class="tq-resumen-col tq-resumen-col-izq">
             {{#if objetoResumen}}
             <div class="tq-resumen-section-lbl">{{objetoResumen.nombre}} <em style="font-weight:normal;font-size:10px;">({{objetoResumen.tipo}})</em></div>
@@ -498,7 +485,6 @@
             {{/if}}
           </div>
 
-          {{!-- Columna derecha: Demonio --}}
           <div class="tq-resumen-col">
             {{#if demonio}}
             <div class="tq-resumen-section-lbl">Demonio: {{demonio.nombre}}</div>
@@ -527,9 +513,9 @@
 
       </div>
     </div>
-    {{/if}}{{!-- fin paso6 --}}
+    {{/if}}
 
-  </div>{{!-- fin tq-creator-body --}}
+  </div>
 
   <div class="tq-creator-footer">
     {{#unless paso1}}

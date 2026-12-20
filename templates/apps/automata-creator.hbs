@@ -32,6 +32,10 @@
           <input type="text" name="teaurgoNombreManual" value="{{estado.teaurgoNombreManual}}" placeholder="Nombre del teúrgo…" style="flex:1;" />
           <label class="tq-inline-label">MEN</label>
           <input type="number" name="teaurgoMenteManual" value="{{estado.teaurgoMenteManual}}" min="0" style="width:52px;" />
+          <label class="tq-inline-label">{{localize "TQ.Habilidades.academia"}}</label>
+          <input type="number" name="teaurgoAcademiaManual" value="{{estado.teaurgoAcademiaManual}}" min="0" style="width:48px;" />
+          <label class="tq-inline-label">{{localize "TQ.Habilidades.artesania"}}</label>
+          <input type="number" name="teaurgoArtesaniaManual" value="{{estado.teaurgoArtesaniaManual}}" min="0" style="width:48px;" />
         </div>
       </div>
       {{#if estado.vmDisponible}}
@@ -68,17 +72,17 @@
         <div class="tq-creator-tirada">
           <span class="tq-creator-tirada-label">Cuerpo <em>({{#if (tq-eq estado.caracteristicaPrincipal "cuerpo")}}1d10+2{{else}}1d6+2{{/if}})</em></span>
           <span class="tq-valor-grande">{{#if estado.cuerpo}}{{estado.cuerpo}}{{else}}—{{/if}}</span>
-          <button type="button" class="tirar-cuerpo">Tirar</button>
+          <button type="button" class="tirar-cuerpo" {{#if estado.tirado.cuerpo}}disabled{{/if}}>Tirar</button>
         </div>
         <div class="tq-creator-tirada">
           <span class="tq-creator-tirada-label">Mente <em>({{#if (tq-eq estado.caracteristicaPrincipal "mente")}}1d10+2{{else}}1d6+2{{/if}})</em></span>
           <span class="tq-valor-grande">{{#if estado.mente}}{{estado.mente}}{{else}}—{{/if}}</span>
-          <button type="button" class="tirar-mente">Tirar</button>
+          <button type="button" class="tirar-mente" {{#if estado.tirado.mente}}disabled{{/if}}>Tirar</button>
         </div>
         <div class="tq-creator-tirada">
           <span class="tq-creator-tirada-label">Tamaño <em>(1d6−1d6)</em></span>
           <span class="tq-valor-grande">{{#if estado.tamano}}{{estado.tamano}}{{else}}—{{/if}}</span>
-          <button type="button" class="tirar-tamano">Tirar</button>
+          <button type="button" class="tirar-tamano" {{#if estado.tirado.tamano}}disabled{{/if}}>Tirar</button>
         </div>
       </div>
       {{#if estado.cuerpo}}
@@ -145,8 +149,8 @@
 
       {{#if estado.habilidades}}
       <div class="tq-section-header" style="justify-content:space-between;">
-        <span>Puntos de habilidad extra <em class="tq-creator-nota-inline">(1 VM = +3 pts)</em></span>
-        <span>Disponibles: <strong class="boost-pts-restante {{#if (tq-lt puntosBoostDisponibles 0)}}tq-rojo{{/if}}">{{puntosBoostDisponibles}}</strong></span>
+        <span>Puntos de habilidad extra <em class="tq-creator-nota-inline">(1 VM = +3 pts en una habilidad)</em></span>
+        <span>Disponibles: <strong class="boost-pts-restante {{#if (tq-lt puntosBoostDisponibles 0)}}tq-rojo{{/if}}">{{puntosBoostDisponibles}}</strong> VM</span>
       </div>
       <div class="tq-grid-2col">
         {{#each estado.habilidades as |h|}}
@@ -168,7 +172,7 @@
         </div>
         {{/each}}
       </div>
-      <div class="poderes-dropzone tq-dropzone">Arrastra Rasgos / Poderes desde el compendio de Bestiario</div>
+      <div class="poderes-dropzone tq-dropzone">{{localize "TQ.Automata.ArrastraPoderes"}}</div>
 
       <div class="tq-section-header" style="margin-top:8px;"><span>Debilidades</span><a class="debilidad-anadir" title="Añadir debilidad"><i class="fas fa-plus"></i></a></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;margin-bottom:4px;">
@@ -182,24 +186,56 @@
       <div class="debilidades-dropzone tq-dropzone" style="margin-bottom:6px;">Arrastra debilidades del compendio de Bestiario</div>
       <div style="display:flex;align-items:center;gap:8px;">
         <button type="button" class="debilidad-aleatoria" style="flex:1;">Debilidad Aleatoria</button>
-        <input type="number" class="debilidad-aleatoria-num" value="1" min="1" max="20" style="width:52px;" />
+        <input type="number" class="debilidad-aleatoria-num" value="1" min="1" max="2" style="width:52px;" />
       </div>
     </div>
     {{/if}}
 
     {{#if paso5}}
     <div class="tq-creator-step">
+      <p class="tq-creator-nota" style="margin-bottom:10px;">{{localize "TQ.Automata.Fabricacion.Ayuda"}}</p>
+      <div class="tq-check-row" style="margin-bottom:16px;">
+        <input type="checkbox" class="tq-apuntar-check" name="planoAjeno" id="planoAjenoAutomata" {{#if estado.planoAjeno}}checked{{/if}} />
+        <label for="planoAjenoAutomata" class="tq-circulo tq-apuntar-circulo"></label>
+        <label for="planoAjenoAutomata" class="tq-check-label">{{localize "TQ.Automata.Fabricacion.PlanoAjeno"}}</label>
+      </div>
+      <div style="display:flex;gap:12px;align-items:flex-start;">
+        {{#unless estado.planoAjeno}}
+        <div class="fabricacion-academia" style="flex:1;">
+          <div class="tq-section-header"><span>{{localize "TQ.Automata.Fabricacion.Diseno"}}</span></div>
+          <p class="tq-fabricacion-detalle">{{localize "TQ.Habilidades.academia"}} · {{localize "TQ.Automata.Fabricacion.Dif"}} <strong>{{difFabricacion}}</strong></p>
+          <div style="display:flex;gap:6px;align-items:center;">
+            {{#if tieneTeaurgo}}<button type="button" class="tirar-academia">{{localize "TQ.Botones.Tirar"}}</button>{{/if}}
+            <input type="number" name="resultadoAcademia" value="{{estado.resultadoAcademia}}" style="width:72px;" min="0" />
+          </div>
+        </div>
+        {{/unless}}
+        <div style="flex:1;" class="fabricacion-ensamblaje{{#unless academiaAprobada}} tq-disabled{{/unless}}">
+          <div class="tq-section-header"><span>{{localize "TQ.Automata.Fabricacion.Montaje"}}</span></div>
+          <p class="tq-fabricacion-detalle">{{localize "TQ.Habilidades.artesania"}} · {{localize "TQ.Automata.Fabricacion.Dif"}} <strong>{{difFabricacion}}</strong></p>
+          {{#unless academiaAprobada}}<p style="font-size:11px;font-style:italic;color:var(--tq-text-dim);margin:0 0 6px;">{{localize "TQ.Automata.Fabricacion.SuperaDiseno"}}</p>{{/unless}}
+          <div style="display:flex;gap:6px;align-items:center;">
+            {{#if tieneTeaurgo}}<button type="button" class="tirar-artesania" {{#unless academiaAprobada}}disabled{{/unless}}>{{localize "TQ.Botones.Tirar"}}</button>{{/if}}
+            <input type="number" name="resultadoArtesania" value="{{estado.resultadoArtesania}}" style="width:72px;" min="0" {{#unless academiaAprobada}}disabled{{/unless}} />
+          </div>
+        </div>
+      </div>
+    </div>
+    {{/if}}
+
+    {{#if paso6}}
+    <div class="tq-creator-step">
       <p style="margin-bottom:12px;">Tira el Espíritu del autómata. El teúrgo debe gastar puntos de Espíritu para mantener la virtud de forma indefinida.</p>
       <div class="tq-creator-tirada">
         <span class="tq-creator-tirada-label">Espíritu <em>(1d6+2)</em></span>
         <span class="tq-valor-grande">{{#if estado.espiritu}}{{estado.espiritu}}{{else}}—{{/if}}</span>
-        <button type="button" class="tirar-espiritu">Tirar</button>
+        <button type="button" class="tirar-espiritu" {{#if estado.tirado.espiritu}}disabled{{/if}}>Tirar</button>
       </div>
       <p class="tq-creator-nota" style="margin-top:16px;">Coste total: <strong>{{estado.vmDisponible}} × 1.000 mb = {{coste}} mb</strong></p>
     </div>
     {{/if}}
 
-    {{#if paso6}}
+    {{#if paso7}}
     <div class="tq-creator-step">
       <div class="tq-resumen-card">
         <div class="tq-resumen-card-header">
@@ -248,8 +284,8 @@
 
   <div class="tq-creator-footer">
     {{#unless paso1}}<button type="button" class="creator-prev">Anterior</button>{{/unless}}
-    {{#unless paso6}}<button type="button" class="creator-next">Siguiente</button>{{/unless}}
-    {{#if paso6}}<button type="button" class="creator-crear">Crear Autómata</button>{{/if}}
+    {{#unless paso7}}<button type="button" class="creator-next">Siguiente</button>{{/unless}}
+    {{#if paso7}}<button type="button" class="creator-crear">Crear Autómata</button>{{/if}}
   </div>
 
 </div>

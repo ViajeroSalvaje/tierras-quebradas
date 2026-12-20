@@ -45,10 +45,21 @@
     <span class="cc-pl-restante {{#unless religionData.plRestante}}agotados{{/unless}}">Restantes: {{religionData.plRestante}}</span>
   </div>
 
+  {{#if religionData.eligeBono}}
+  <select class="cc-religion-bono-select" style="width:100%;margin-bottom:6px;">
+    <option value="">— Elige dónde sumar los +{{religionData.puntosBono}} PL —</option>
+    {{#each religionData.opcionesBono as |o|}}
+    <option value="{{o.key}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>
+    {{/each}}
+  </select>
+  {{/if}}
+
   {{#if religionData.hayBonus}}
   <div class="cc-pl-bonuses">
+    {{#if religionData.lealtadClave}}
     {{#if religionData.esSacerdote}}<span class="cc-pl-bonus-badge">+10 auto (Sacerdote → {{religionData.lealtadClave}})</span>{{/if}}
     {{#if religionData.tieneDevocion}}<span class="cc-pl-bonus-badge">+5 auto (Devoción → {{religionData.lealtadClave}})</span>{{/if}}
+    {{/if}}
     {{#if religionData.esPuritano}}<span class="cc-pl-bonus-badge">+5 auto (Puritano → ley)</span>{{/if}}
   </div>
   {{/if}}

@@ -33,6 +33,32 @@
 </div>
 {{/if}}
 
+{{#if magiaData.elecciones}}
+<div class="cc-section cc-elecciones-armas">
+  <h3 class="cc-section-title">{{localize "TQ.Elecciones.NivelesProfesion"}}</h3>
+  <p class="cc-hint">{{localize "TQ.Elecciones.AyudaCreador"}} <strong>{{magiaData.profesionNombre}}</strong>. {{localize "TQ.Elecciones.SinRepetir"}}</p>
+  <div class="cc-magia-dos-columnas">
+    {{#each magiaData.elecciones.columnas as |c|}}
+    <div class="cc-magia-col">
+      <h4 class="cc-magia-col-titulo">{{c.titulo}}</h4>
+      {{#each c.filas as |f|}}
+      <div class="cc-eleccion-fila">
+        <span class="cc-eleccion-nombre">{{f.nombre}} <span class="cc-eleccion-bonus">+{{f.bonus}}</span></span>
+        <select class="cc-arma-select" data-idx="{{f.idx}}" data-tipo="magia">
+          <option value="">{{localize "TQ.Elecciones.Elige"}}</option>
+          {{#each f.opciones as |op|}}
+          <option value="{{op.clave}}" {{#if op.selected}}selected{{/if}} {{#if op.disabled}}disabled{{/if}}>{{op.label}}</option>
+          {{/each}}
+        </select>
+      </div>
+      {{/each}}
+    </div>
+    {{/each}}
+  </div>
+  <p class="cc-eleccion-estado {{#if magiaData.elecciones.completo}}completo{{/if}}">{{magiaData.elecciones.estado}}</p>
+</div>
+{{/if}}
+
 {{#if magiaData.tieneHechizos}}
 <div class="cc-section">
   <div class="cc-magia-hab-header">
@@ -55,7 +81,7 @@
             <span class="cc-magia-hab-total {{#if v.libre}}tiene-libre{{/if}}">{{v.libre}}</span>
             <button type="button" class="cc-magia-btn" data-hab="{{v.key}}" data-delta="1" {{#unless v.puedeSubir}}disabled{{/unless}}>+</button>
           </div>
-          <span class="cc-magia-hab-base">(base {{v.base}})</span>
+          <span class="cc-magia-hab-base {{#if v.conProfesion}}con-profesion{{/if}}">(base {{v.base}})</span>
         </div>
         {{/each}}
       </div>
@@ -71,7 +97,7 @@
             <span class="cc-magia-hab-total {{#if e.libre}}tiene-libre{{/if}}">{{e.libre}}</span>
             <button type="button" class="cc-magia-btn" data-hab="{{e.key}}" data-delta="1" {{#unless e.puedeSubir}}disabled{{/unless}}>+</button>
           </div>
-          <span class="cc-magia-hab-base">(base {{e.base}})</span>
+          <span class="cc-magia-hab-base {{#if e.conProfesion}}con-profesion{{/if}}">(base {{e.base}})</span>
         </div>
         {{/each}}
       </div>
@@ -126,10 +152,12 @@
         <span class="cc-hechizo-dif">DIF {{h.dificultad}}</span>
         <span class="cc-hechizo-pm">PM {{h.pmStr}}</span>
       </div>
+      {{#unless (or h.inmediato h.noPermanente)}}
       <div class="cc-hechizo-perm-fila">
         <a class="tq-circulo cc-hechizo-perm {{#if h.permanent}}marcado{{/if}}" data-hechizo-id="{{h.id}}"></a>
-        Permanente (consagra {{h.pmCoste}} ESP)
+        Permanente (consagra {{#if h.espirituConsagrado}}{{h.espirituConsagrado}}{{else}}{{h.pmStr}}{{/if}} ESP)
       </div>
+      {{/unless}}
     </div>
     {{/each}}
   </div>
@@ -147,12 +175,12 @@
           <span class="cc-hechizo-dif">DIF {{h.dificultad}}</span>
           <span class="cc-hechizo-pm">PM {{h.pmStr}}</span>
         </div>
-        {{#if h.selected}}
+        {{#if h.selected}}{{#unless (or h.inmediato h.noPermanente)}}
         <div class="cc-hechizo-perm-fila">
           <a class="tq-circulo cc-hechizo-perm {{#if h.permanent}}marcado{{/if}}" data-hechizo-id="{{h.id}}"></a>
-          Permanente (consagra {{h.pmCoste}} ESP)
+          Permanente (consagra {{#if h.espirituConsagrado}}{{h.espirituConsagrado}}{{else}}{{h.pmStr}}{{/if}} ESP)
         </div>
-        {{/if}}
+        {{/unless}}{{/if}}
       </div>
       {{/each}}
     </div>
