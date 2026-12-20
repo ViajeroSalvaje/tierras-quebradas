@@ -1,3 +1,7 @@
-2026/09/24-13:58:54.455 4350 Recovering log #821
-2026/09/24-13:58:54.461 4350 Delete type=0 #821
-2026/09/24-13:58:54.461 4350 Delete type=3 #820
+2026/12/19-18:10:04.063 4f8 Recovering log #923
+2026/12/19-18:10:04.068 4f8 Delete type=0 #923
+2026/12/19-18:10:04.069 4f8 Delete type=3 #922
+2026/12/19-21:03:48.019 9c20 Level-0 table #927: started
+2026/12/19-21:03:48.019 9c20 Level-0 table #927: 0 bytes OK
+2026/12/19-21:03:48.023 9c20 Delete type=0 #925
+2026/12/19-21:03:48.026 9c20 Manual compaction at level-0 from '!items!52THnZV8jTAUOPbL' @ 72057594037927935 : 1 .. '!items!zSpgoFpyAetoozJ1' @ 0 : 0; will stop at (end)
