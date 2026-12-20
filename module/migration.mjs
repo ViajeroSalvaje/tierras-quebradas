@@ -8,12 +8,11 @@ export async function migrarSuenhos() {
     const valor = habs["sueños"];
     await actor.update({
       "system.habilidades.suenhos": valor,
-      "system.habilidades.-=sueños": null
+      "system.habilidades.sueños": _del
     });
     count++;
   }
 
-  // Actualizar el compendio de habilidades
   const pack = game.packs.get("tierras-quebradas.habilidades");
   if (pack) {
     const docs = await pack.getDocuments();
